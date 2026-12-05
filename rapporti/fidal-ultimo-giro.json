@@ -1,25 +1,33 @@
 {
   "lettore": "fidal",
   "fonte_nome": "FIDAL – calendario nazionale",
-  "iniziato_il": "2026-12-05T21:54:11.302Z",
+  "iniziato_il": "2026-12-05T21:55:30.394Z",
   "esito": "ok",
-  "pagine_lette": 2,
+  "pagine_lette": 264,
   "rapporto": {
-    "pagine": 2,
-    "pagine_lette": 2,
+    "pagine": 264,
+    "pagine_lette": 264,
     "errori": [],
-    "righe": 48,
+    "righe": 1145,
     "scartate": {
-      "INDOOR": 1,
-      "PISTA": 1
+      "INDOOR": 90,
+      "PISTA": 27,
+      "MARCIA SU STRADA": 7,
+      "OUTDOOR": 50,
+      "NORDIC WALKING": 4
     },
-    "sconosciute": {},
+    "sconosciute": {
+      "PIAZZA E ALTRI AMBITI": 4
+    },
     "tenute": {
-      "STRADA": 33,
-      "CROSS": 11,
-      "TRAIL": 2
+      "STRADA": 708,
+      "CROSS": 145,
+      "TRAIL": 66,
+      "ULTRAMARATONA": 17,
+      "MONTAGNA": 25,
+      "(vuota)": 2
     }
   },
-  "finito_il": "2026-12-05T21:54:18.124Z",
-  "gare_tenute": 46
+  "finito_il": "2026-12-05T22:08:39.998Z",
+  "gare_tenute": 963
 }

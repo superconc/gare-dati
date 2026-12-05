@@ -44,8 +44,9 @@ export function leggiPagina(html, { anno, mese, regione }) {
     const codice = link.split('/').pop();
     const circuito = testo((td[3].match(/<font[^>]*>(.*?)<\/font>/s) ?? [])[1]);
     const livello = (td[2].match(/title="([^"]+)"/) ?? [])[1] ?? testo(td[2]);
-    const localita = testo(td[5]);
-    const lp = localita.match(/^(.*?)\s*\(([A-Z]{2})\)\s*$/);
+    const localita = testo(td[5]).replace(/\s*-{2,}\s*$/, ''); // «Belgrado --»: località estera senza provincia
+    // «Gussago (BS)» oppure, a volte, «Roma RM»
+    const lp = localita.match(/^(.*?)\s*\(([A-Z]{2})\)\s*$/) ?? localita.match(/^(.*?\S)\s+([A-Z]{2})$/);
     righe.push({
       codice,
       link,
@@ -91,7 +92,7 @@ export function inGara(r) {
     nome: nomeLeggibile(r.nomeFidal),
     data: r.data,
     disciplina: DISCIPLINA_DI[r.tipologia],
-    comune: r.comune ? nomeLeggibile(r.comune) : null,
+    comune: r.comune ? nomeLeggibile(r.comune, { sempre: true }) : null,
     provincia,
     regione,
     circuito: r.circuito && !percorsi ? nomeLeggibile(r.circuito).slice(0, 200) : null,

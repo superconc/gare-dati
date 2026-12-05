@@ -7,7 +7,7 @@ import { nomeLeggibile, slug } from '../lib/testo.mjs';
 const PAGINA = `<div class="table_btm"><table width="100%" class="table"><thead class="head"><th></th><th>Data</th><th>Livello</th><th>Denominazione</th><th>Tipologia</th><th>Localit&agrave;</th></thead><tbody>
 <tr><td><i class="fa fa-circle" style="color:green;"></i></td><td><b style="color:black;" title="Domenica">06/12</b></td><td><abbr title="REGIONALE OPEN">R</abbr></td><td style="text-align: left;"><a href="https://www.fidal.it/calendario/XIX-MEMORIAL/REG45249">XIX MEMORIAL MARIO MOSCA - XXII CROSS DI GUSSAGO</a><br><font style="font-style: italic;"></font></td><td style="text-align: left;">CROSS</td><td style="text-align: left;">Gussago (BS)</td></tr>
 <tr><td><i></i></td><td><b title="Domenica">20/12</b></td><td><abbr title="REGIONALE OPEN">R</abbr></td><td><a href="https://www.fidal.it/calendario/HAMMER/REG45468">HAMMER-RY CHRISTMAS</a><br><font style="font-style: italic;"></font></td><td>PISTA</td><td>Busto Arsizio (VA)</td></tr>
-<tr><td><i></i></td><td><b title="Domenica">13/12</b></td><td><abbr title="NAZIONALE">N</abbr></td><td><a href="http://www.fidal.it/calendario/MEZZA/COD1">MEZZA MARATONA DI NATALE - ANNULLATA</a><br><font style="font-style: italic;">CIRCUITO DI PROVA - 3^ PROVA</font></td><td>ULTRAMARATONA</td><td>Roma (RM)</td></tr>
+<tr><td><i></i></td><td><b title="Domenica">13/12</b></td><td><abbr title="NAZIONALE">N</abbr></td><td><a href="http://www.fidal.it/calendario/MEZZA/COD1">MEZZA MARATONA DI NATALE - ANNULLATA</a><br><font style="font-style: italic;">CIRCUITO DI PROVA - 3^ PROVA</font></td><td>ULTRAMARATONA</td><td>Roma RM</td></tr>
 <tr><td><i></i></td><td><b title="Domenica">14/12</b></td><td><abbr title="NAZIONALE">N</abbr></td><td><a href="https://www.fidal.it/calendario/X/COD2">GARA SENZA TIPO</a><br><font></font></td><td></td><td>Parigi (FRA)</td></tr>
 </tbody></table></div>`;
 
@@ -58,6 +58,8 @@ test('mesi da leggere a cavallo d’anno', () => {
 test('nomi leggibili e indirizzi stabili', () => {
   assert.equal(nomeLeggibile('3° CROSS DI NATALE - GARA REGIONALE'), '3° Cross di Natale - Gara Regionale');
   assert.equal(nomeLeggibile('Bergamo21 Half Marathon'), 'Bergamo21 Half Marathon');
+  assert.equal(nomeLeggibile('Scerne Di Pineto', { sempre: true }), 'Scerne di Pineto');
+  assert.equal(nomeLeggibile('BOLZANO/BOZEN', { sempre: true }), 'Bolzano/Bozen');
   assert.equal(slug('STRAMILANO 2027'), 'stramilano');
   assert.equal(slug('45° TROFEO MONGA'), 'trofeo-monga');
 });
