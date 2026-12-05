@@ -1,0 +1,16 @@
+# gare-dati – istruzioni per Claude Code
+
+Lettori automatici del calendario gare di samuelecomparetti.it. Repository **pubblico**: niente dati personali,
+niente credenziali, niente note interne nei file.
+
+- Progetto e decisioni: repository `superconc/SitoSamuele`, file `docs/calendario-gare.md` (leggerlo prima di lavorare qui) e `CLAUDE.md`.
+- **Solo test**: i lettori scrivono solo nelle tabelle `dev_` tramite la funzione `public.dev_lettori_importa`
+  (schema in `supabase/sql/003_lettori_dev.sql` del repository del sito). Niente `prod_` finché non si decide diversamente.
+- Utente del database `lettore_dev`: può solo eseguire quella funzione. Password solo nei GitHub Secrets
+  (environment `test`, `LETTORE_DEV_PASSWORD`).
+- Ramo `main`: è il ramo predefinito e quello da cui partono le esecuzioni programmate.
+- Buone maniere verso le fonti: `lib/http.mjs` (nome riconoscibile, pausa di 3 secondi, pochi tentativi). Non abbassare la pausa.
+- Ogni lettore ha i suoi test in `test/` (estratti ridotti delle pagine, non pagine intere).
+- Dalle sessioni cloud di Claude il database non è raggiungibile con l'utente `lettore_dev` (il proxy non fa passare
+  le connessioni PostgreSQL): per le prove usare `--solo-lettura` e caricare il file con la Management API, come
+  descritto nel `CLAUDE.md` del sito.

@@ -1,0 +1,25 @@
+{
+  "lettore": "fidal",
+  "fonte_nome": "FIDAL – calendario nazionale",
+  "iniziato_il": "2026-12-05T21:54:11.302Z",
+  "esito": "ok",
+  "pagine_lette": 2,
+  "rapporto": {
+    "pagine": 2,
+    "pagine_lette": 2,
+    "errori": [],
+    "righe": 48,
+    "scartate": {
+      "INDOOR": 1,
+      "PISTA": 1
+    },
+    "sconosciute": {},
+    "tenute": {
+      "STRADA": 33,
+      "CROSS": 11,
+      "TRAIL": 2
+    }
+  },
+  "finito_il": "2026-12-05T21:54:18.124Z",
+  "gare_tenute": 46
+}
