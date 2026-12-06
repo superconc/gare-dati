@@ -78,12 +78,30 @@ export function distanze(t) {
     .map((km) => ({ km: Math.round(km * 1000) / 1000, nome: NOMI_DISTANZE[km] ?? null }));
 }
 
+// Distanze scritte nel nome (decisione del 6/12/2026, per completare le bozze senza km):
+// «Km 9,900», «Km. 14/7», «15/22/45 KM», «16k», «Mezza Maratona», «Half Marathon», «Maratona».
+// Solo numeri seguiti o preceduti da «km» (o «k» attaccato): «6 – 8 Ore» non è una distanza.
+const NUM = String.raw`\d{1,3}(?:[.,]\d{1,3})?`;
+const ELENCO = String.raw`${NUM}(?:\s*[\/–-]\s*${NUM})*`;
+const numeri = (t) => t.split(/\s*[\/–-]\s*/).map((x) => Number(x.replace(',', '.')));
+/** «Ecomaratona Di Perugia 15/22/45 KM» → [15, 22, 45]; [] se il nome non contiene distanze. */
+export function kmDalNome(nome) {
+  const t = (nome ?? '').toLowerCase();
+  const km = new Set();
+  for (const m of t.matchAll(new RegExp(String.raw`(?<![\d.,])(${ELENCO})\s*(?:km\b|k\b)`, 'g'))) numeri(m[1]).forEach((n) => km.add(n));
+  for (const m of t.matchAll(new RegExp(String.raw`\bkm\.?\s*(${ELENCO})(?![\d.,\s\/–-]*(?:ore|h)\b)`, 'g'))) numeri(m[1]).forEach((n) => km.add(n));
+  if (/\b(mezza\s*maratona|half\s*marath?on)\b/.test(t)) km.add(21.097);
+  else if (/\b(maratona|marathon)\b/.test(t) && !/(eco|ultra|sky)maratona|maratonina|staffetta|trail|dolomiti/.test(t)) km.add(42.195);
+  return [...km].filter((n) => n > 0 && n <= 200).sort((a, b) => a - b);
+}
+
 /** Riga del calendario → gara per la funzione dev_lettori_importa (null se la tipologia è scartata). */
 export function inGara(r) {
   if (SCARTATE.has(r.tipologia) || !(r.tipologia in DISCIPLINA_DI)) return null;
   const provincia = r.provincia && REGIONE_DI[r.provincia] ? r.provincia : null;
   const regione = provincia ? REGIONE_DI[provincia] : r.regioneFidal ? REGIONI_FIDAL[r.regioneFidal] : null;
   const percorsi = distanze(r.circuito);
+  const dalNome = percorsi ? [] : kmDalNome(r.nomeFidal);
   return {
     fonte: FONTE,
     codice: r.codice,
@@ -96,10 +114,10 @@ export function inGara(r) {
     provincia,
     regione,
     circuito: r.circuito && !percorsi ? nomeLeggibile(r.circuito).slice(0, 200) : null,
-    percorsi: percorsi ?? [],
+    percorsi: percorsi ?? dalNome.map((km) => ({ km, nome: NOMI_DISTANZE[km] ?? null })),
     ente: 'FIDAL',
     annullata: /\bANNULLAT[AO]\b/i.test(r.nomeFidal),
-    dati: `nome, data, luogo${percorsi ? ', distanze' : ''}; tipologia FIDAL «${r.tipologia || 'non indicata'}»; livello ${r.livello.toLowerCase()}`,
+    dati: `nome, data, luogo${percorsi ? ', distanze' : dalNome.length ? ', distanze ricavate dal nome' : ''}; tipologia FIDAL «${r.tipologia || 'non indicata'}»; livello ${r.livello.toLowerCase()}`,
   };
 }
 

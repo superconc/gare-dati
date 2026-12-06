@@ -11,6 +11,7 @@ Il progetto completo (decisioni, fonti, regole) è nel repository del sito, file
 
 - `lettori/fidal.mjs`: legge `fidal.it/calendario.php` (calendario nazionale e di tutte le regioni, 12 mesi avanti),
   tiene strada, ultramaratona, montagna, trail e cross, scarta pista, indoor, outdoor, marcia e nordic walking.
+  Se la riga non ha distanze, le ricava dal nome («Km 9,900», «15/22/45 KM», «Mezza Maratona»).
 - `lettori/fisky.mjs`: legge `skyrunningitalia.it/pages/Calendario-gare-<anno>` (anno in corso e successivo, solo gare
   non concluse); una riga per percorso con specialità, km, dislivello e link al sito della gara; righe con stessa data e
   stesso link = una gara; disciplina «vertical» se ha solo percorsi vertical, altrimenti «sky».

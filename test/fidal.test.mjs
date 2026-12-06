@@ -33,7 +33,7 @@ test('tiene, classifica e scarta le tipologie come deciso', () => {
   assert.equal(ultra.annullata, true);
   assert.equal(ultra.regione, 'Lazio'); // dalla provincia, anche se la pagina era della Lombardia
   assert.equal(ultra.circuito, 'Circuito di Prova - 3^ Prova');
-  assert.deepEqual(ultra.percorsi, []);
+  assert.deepEqual(ultra.percorsi, [{ km: 21.097, nome: 'Mezza maratona' }]); // distanza ricavata dal nome «Mezza maratona»
   assert.equal(vuota.disciplina, null); // tipologia vuota: tenuta, da classificare in /admin/
   assert.equal(vuota.provincia, null); // località estera: nessuna provincia
 });
@@ -62,4 +62,23 @@ test('nomi leggibili e indirizzi stabili', () => {
   assert.equal(nomeLeggibile('BOLZANO/BOZEN', { sempre: true }), 'Bolzano/Bozen');
   assert.equal(slug('STRAMILANO 2027'), 'stramilano');
   assert.equal(slug('45° TROFEO MONGA'), 'trofeo-monga');
+});
+
+test('distanze ricavate dal nome', async () => {
+  const { kmDalNome } = await import('../lettori/fidal.mjs');
+  const casi = {
+    'XI Corriamo Saviano - Km 9,900': [9.9],
+    'Pettinengo (BI) - 12° Il Balcone del Biellese Trail - Km. 21/8 - ANNULLATA': [8, 21],
+    '3° Ultramaratona dei Palmensi 21/33/42 Km 6 – 8 Ore': [21, 33, 42],
+    'Ecomaratona Di Perugia 15/22/45 KM': [15, 22, 45],
+    'VI^ Malcesine Baldo Trail 16k': [16],
+    'Stramarzolina 20,900/9 KM': [9, 20.9],
+    'II^ Perugia Jazz Half Marathon': [21.097],
+    'Campionati Europei Master di Maratona': [42.195],
+    'XII^ Primiero Dolomiti Marathon': [],
+    'Giro dei Tre Paesi': [],
+    'XV^ Mezza Maratona "Giuseppe Cerone"': [21.097],
+    'Asti (AT) - 27a Corsa di Natale - Km. 8,5': [8.5],
+  };
+  for (const [nome, atteso] of Object.entries(casi)) assert.deepEqual(kmDalNome(nome), atteso, nome);
 });
