@@ -12,6 +12,8 @@ Il progetto completo (decisioni, fonti, regole) è nel repository del sito, file
 - `lettori/fidal.mjs`: legge `fidal.it/calendario.php` (calendario nazionale e di tutte le regioni, 12 mesi avanti),
   tiene strada, ultramaratona, montagna, trail e cross, scarta pista, indoor, outdoor, marcia e nordic walking.
   Se la riga non ha distanze, le ricava dal nome («Km 9,900», «15/22/45 KM», «Mezza Maratona»).
+- `lettori/fidal-schede.mjs`: apre poi la scheda di ogni gara non passata e prende distanze, organizzatore, sito
+  (o pagina d'iscrizione, se è una piattaforma come Endu) e allegati PDF. Non salva email, telefoni e nomi dei responsabili.
 - `lettori/fisky.mjs`: legge `skyrunningitalia.it/pages/Calendario-gare-<anno>` (anno in corso e successivo, solo gare
   non concluse); una riga per percorso con specialità, km, dislivello e link al sito della gara; righe con stessa data e
   stesso link = una gara; disciplina «vertical» se ha solo percorsi vertical, altrimenti «sky».
@@ -29,7 +31,8 @@ Buone maniere: nome riconoscibile (`gare-dati/0.1`), una richiesta ogni 3 second
 npm ci
 npm test
 node giro.mjs fidal --solo-lettura --mesi 1 --regioni LOMBARDIA   # prova veloce, non scrive nel database
-node giro.mjs fidal                                              # giro completo (serve LETTORE_DEV_PASSWORD)
+node giro.mjs fidal                                              # giro completo con le schede, circa 1h20 (serve LETTORE_DEV_PASSWORD)
+node giro.mjs fidal --da rapporti/fidal-gare.json --solo-lettura  # solo le schede, partendo dalle gare già lette
 node giro.mjs fisky --solo-lettura                               # FISky: 2 pagine, pochi secondi
 ```
 

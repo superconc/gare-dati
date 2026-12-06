@@ -82,8 +82,8 @@ export function distanze(t) {
 // «Km 9,900», «Km. 14/7», «15/22/45 KM», «16k», «Mezza Maratona», «Half Marathon», «Maratona».
 // Solo numeri seguiti o preceduti da «km» (o «k» attaccato): «6 – 8 Ore» non è una distanza.
 const NUM = String.raw`\d{1,3}(?:[.,]\d{1,3})?`;
-const ELENCO = String.raw`${NUM}(?:\s*[\/–-]\s*${NUM})*`;
-const numeri = (t) => t.split(/\s*[\/–-]\s*/).map((x) => Number(x.replace(',', '.')));
+const ELENCO = String.raw`${NUM}(?:\s*\/\s*${NUM})*`; // «14/7»: solo la barra separa le distanze («Under 20 - 10Km» non è 20 km)
+const numeri = (t) => t.split(/\s*\/\s*/).map((x) => Number(x.replace(',', '.')));
 /** «Ecomaratona Di Perugia 15/22/45 KM» → [15, 22, 45]; [] se il nome non contiene distanze. */
 export function kmDalNome(nome) {
   const t = (nome ?? '').toLowerCase();

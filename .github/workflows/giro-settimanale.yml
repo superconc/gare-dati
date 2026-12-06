@@ -24,7 +24,7 @@ jobs:
   lettori:
     runs-on: ubuntu-latest
     environment: test # qui sta il secret LETTORE_DEV_PASSWORD (utente del database con accesso solo ai dati di test)
-    timeout-minutes: 60
+    timeout-minutes: 150 # FIDAL con le schede circa 1h20, poi FISky
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

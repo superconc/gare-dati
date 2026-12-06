@@ -2,8 +2,8 @@
 // Giro dei lettori. Uso:
 //   node giro.mjs fidal                      legge e invia al database di TEST (serve LETTORE_DEV_PASSWORD)
 //   node giro.mjs fisky --solo-lettura       legge e basta: salva le gare in rapporti/fisky-gare.json
-//   opzioni FIDAL: --mesi 12  --regioni LOMBARDIA,VENETO  --senza-nazionale
-import { mkdir, writeFile } from 'node:fs/promises';
+//   opzioni FIDAL: --mesi 12  --regioni LOMBARDIA,VENETO  --senza-nazionale  --senza-schede  --da rapporti/fidal-gare.json
+import { mkdir, readFile, writeFile } from 'node:fs/promises';
 
 const args = process.argv.slice(2);
 const lettore = args[0];
@@ -18,12 +18,26 @@ const log = (m) => console.log(`[${new Date().toISOString().slice(11, 19)}] ${m}
 const LETTORI = {
   fidal: async () => {
     const { FONTE_NOME, leggiFidal } = await import('./lettori/fidal.mjs');
-    return { FONTE_NOME, ...(await leggiFidal({
-      mesi: Number(opzione('mesi') ?? 12),
-      regioni: opzione('regioni')?.split(','),
-      nazionale: !bandiera('senza-nazionale'),
-      log,
-    })) };
+    // --da <file>: riparte dalle gare già lette (rapporti/fidal-gare.json) invece di rileggere il calendario
+    const letto = opzione('da')
+      ? { gare: JSON.parse(await readFile(opzione('da'), 'utf8')).gare, rapporto: { pagine: 0, pagine_lette: 0, errori: [], da_file: opzione('da') } }
+      : await leggiFidal({
+        mesi: Number(opzione('mesi') ?? 12),
+        regioni: opzione('regioni')?.split(','),
+        nazionale: !bandiera('senza-nazionale'),
+        log,
+      });
+    // poi la scheda di ogni gara non passata: distanze, organizzatore, sito, pagina d'iscrizione, allegati
+    if (!bandiera('senza-schede')) {
+      const { completaConSchede } = await import('./lettori/fidal-schede.mjs');
+      const { scarica } = await import('./lib/http.mjs');
+      const r = await completaConSchede(letto.gare, { log, scarica });
+      Object.assign(letto.rapporto, r);
+      letto.rapporto.pagine += r.schede;
+      letto.rapporto.pagine_lette += r.schede_lette;
+      log(`Schede: ${r.schede_lette}/${r.schede} lette, ${r.schede_errori.length} errori`);
+    }
+    return { FONTE_NOME, ...letto };
   },
   fisky: async () => {
     const { FONTE_NOME, leggiFisky } = await import('./lettori/fisky.mjs');
