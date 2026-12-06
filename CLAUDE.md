@@ -10,6 +10,8 @@ niente credenziali, niente note interne nei file.
   (environment `test`, `LETTORE_DEV_PASSWORD`).
 - Ramo `main`: è il ramo predefinito e quello da cui partono le esecuzioni programmate.
 - Buone maniere verso le fonti: `lib/http.mjs` (nome riconoscibile, pausa di 3 secondi, pochi tentativi). Non abbassare la pausa.
+- Lettori: `fidal` e `fisky` (mappa `LETTORI` in `giro.mjs`). Ogni fonte con lettore ha la sua scheda tecnica in
+  `dev_fonti` del sito (colonne sigla, parser, metodo, pagine…, script 007): aggiornarla quando cambia il lettore.
 - Ogni lettore ha i suoi test in `test/` (estratti ridotti delle pagine, non pagine intere).
 - Dalle sessioni cloud di Claude il database non è raggiungibile con l'utente `lettore_dev` (il proxy non fa passare
   le connessioni PostgreSQL): per le prove usare `--solo-lettura` e caricare il file con la Management API, come

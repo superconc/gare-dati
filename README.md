@@ -2,7 +2,7 @@
 
 Lettori automatici (parser) del **calendario gare di corsa** di [samuelecomparetti.it](https://samuelecomparetti.it).
 
-Leggono le fonti pubbliche (per ora il calendario FIDAL) e aggiornano il database del sito. **Per ora lavorano solo
+Leggono le fonti pubbliche (calendario FIDAL e calendario FISky) e aggiornano il database del sito. **Per ora lavorano solo
 sui dati di test** (tabelle `dev_` del progetto Supabase del sito): il catalogo si vede solo nell'anteprima.
 
 Il progetto completo (decisioni, fonti, regole) è nel repository del sito, file `docs/calendario-gare.md`.
@@ -11,6 +11,9 @@ Il progetto completo (decisioni, fonti, regole) è nel repository del sito, file
 
 - `lettori/fidal.mjs`: legge `fidal.it/calendario.php` (calendario nazionale e di tutte le regioni, 12 mesi avanti),
   tiene strada, ultramaratona, montagna, trail e cross, scarta pista, indoor, outdoor, marcia e nordic walking.
+- `lettori/fisky.mjs`: legge `skyrunningitalia.it/pages/Calendario-gare-<anno>` (anno in corso e successivo, solo gare
+  non concluse); una riga per percorso con specialità, km, dislivello e link al sito della gara; righe con stessa data e
+  stesso link = una gara; disciplina «vertical» se ha solo percorsi vertical, altrimenti «sky».
 - `giro.mjs`: esegue un lettore e invia le gare al database con la funzione `dev_lettori_importa`.
   Le gare nuove entrano in bozza; data cambiata e annullamento di gare già pubblicabili diventano proposte da
   approvare nell'area amministratore del sito; i dati già presenti non vengono sovrascritti.
@@ -26,7 +29,16 @@ npm ci
 npm test
 node giro.mjs fidal --solo-lettura --mesi 1 --regioni LOMBARDIA   # prova veloce, non scrive nel database
 node giro.mjs fidal                                              # giro completo (serve LETTORE_DEV_PASSWORD)
+node giro.mjs fisky --solo-lettura                               # FISky: 2 pagine, pochi secondi
 ```
+
+## Nuova fonte
+
+1. `lettori/<parser>.mjs` che esporta `FONTE` (sigla), `FONTE_NOME` (uguale al nome in `dev_fonti`) e una funzione che
+   restituisce `{ gare, rapporto }`; test in `test/<parser>.test.mjs`.
+2. Una voce nella mappa `LETTORI` di `giro.mjs` e un passo nel workflow.
+3. Nel database del sito, scheda tecnica della fonte in `dev_fonti` (sigla, parser, metodo, pagine, frequenza, dati
+   forniti, destinazione, note tecniche): vedi `supabase/sql/007_catalogo_fonti_e_lettori_dev.sql` del sito.
 
 ## Accesso al database
 

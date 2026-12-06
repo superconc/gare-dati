@@ -21,7 +21,7 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  fidal:
+  lettori:
     runs-on: ubuntu-latest
     environment: test # qui sta il secret LETTORE_DEV_PASSWORD (utente del database con accesso solo ai dati di test)
     timeout-minutes: 60
@@ -37,6 +37,11 @@ jobs:
         env:
           LETTORE_DEV_PASSWORD: ${{ secrets.LETTORE_DEV_PASSWORD }}
         run: node giro.mjs fidal ${{ inputs.solo_lettura && '--solo-lettura' || '' }}
+      - name: Lettore FISky
+        if: always() # anche se FIDAL ha avuto problemi
+        env:
+          LETTORE_DEV_PASSWORD: ${{ secrets.LETTORE_DEV_PASSWORD }}
+        run: node giro.mjs fisky ${{ inputs.solo_lettura && '--solo-lettura' || '' }}
       - name: Salva il rapporto del giro
         if: always()
         run: |

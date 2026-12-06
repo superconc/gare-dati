@@ -1,0 +1,21 @@
+{
+  "lettore": "fisky",
+  "fonte_nome": "FISky – calendario federale",
+  "iniziato_il": "2026-12-06T12:21:59.306Z",
+  "esito": "ok",
+  "pagine_lette": 2,
+  "rapporto": {
+    "pagine": 2,
+    "pagine_lette": 2,
+    "errori": [],
+    "righe": 93,
+    "anni": {
+      "2026": 1,
+      "2027": 92
+    },
+    "senza_km": 2,
+    "senza_sito": 3
+  },
+  "finito_il": "2026-12-06T12:22:02.558Z",
+  "gare_tenute": 56
+}

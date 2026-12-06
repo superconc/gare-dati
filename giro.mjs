@@ -1,10 +1,9 @@
 #!/usr/bin/env node
 // Giro dei lettori. Uso:
 //   node giro.mjs fidal                      legge e invia al database di TEST (serve LETTORE_DEV_PASSWORD)
-//   node giro.mjs fidal --solo-lettura       legge e basta: salva le gare in rapporti/fidal-gare.json
-//   opzioni: --mesi 12  --regioni LOMBARDIA,VENETO  --senza-nazionale
+//   node giro.mjs fisky --solo-lettura       legge e basta: salva le gare in rapporti/fisky-gare.json
+//   opzioni FIDAL: --mesi 12  --regioni LOMBARDIA,VENETO  --senza-nazionale
 import { mkdir, writeFile } from 'node:fs/promises';
-import { FONTE_NOME, leggiFidal } from './lettori/fidal.mjs';
 
 const args = process.argv.slice(2);
 const lettore = args[0];
@@ -13,20 +12,32 @@ const opzione = (nome) => {
   return i >= 0 ? args[i + 1] : undefined;
 };
 const bandiera = (nome) => args.includes(`--${nome}`);
+const log = (m) => console.log(`[${new Date().toISOString().slice(11, 19)}] ${m}`);
 
-if (lettore !== 'fidal') {
-  console.error('Lettori disponibili: fidal');
+// Un lettore per fonte: il nome è quello della colonna «parser» della tabella dev_fonti.
+const LETTORI = {
+  fidal: async () => {
+    const { FONTE_NOME, leggiFidal } = await import('./lettori/fidal.mjs');
+    return { FONTE_NOME, ...(await leggiFidal({
+      mesi: Number(opzione('mesi') ?? 12),
+      regioni: opzione('regioni')?.split(','),
+      nazionale: !bandiera('senza-nazionale'),
+      log,
+    })) };
+  },
+  fisky: async () => {
+    const { FONTE_NOME, leggiFisky } = await import('./lettori/fisky.mjs');
+    return { FONTE_NOME, ...(await leggiFisky({ log })) };
+  },
+};
+
+if (!LETTORI[lettore]) {
+  console.error(`Lettori disponibili: ${Object.keys(LETTORI).join(', ')}`);
   process.exit(2);
 }
 
 const iniziato_il = new Date().toISOString();
-const log = (m) => console.log(`[${new Date().toISOString().slice(11, 19)}] ${m}`);
-const { gare, rapporto } = await leggiFidal({
-  mesi: Number(opzione('mesi') ?? 12),
-  regioni: opzione('regioni')?.split(','),
-  nazionale: !bandiera('senza-nazionale'),
-  log,
-});
+const { FONTE_NOME, gare, rapporto } = await LETTORI[lettore]();
 const esito = rapporto.errori.length === 0 ? 'ok' : rapporto.pagine_lette > 0 ? 'parziale' : 'errore';
 log(`Lette ${rapporto.pagine_lette}/${rapporto.pagine} pagine, ${gare.length} gare tenute, ${rapporto.errori.length} errori`);
 
