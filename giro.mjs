@@ -1,74 +1,53 @@
 #!/usr/bin/env node
-// Giro dei lettori. Uso:
-//   node giro.mjs fidal                      legge e invia al database di TEST (serve LETTORE_DEV_PASSWORD)
-//   node giro.mjs fisky --solo-lettura       legge e basta: salva le gare in rapporti/fisky-gare.json
-//   opzioni FIDAL: --mesi 12  --regioni LOMBARDIA,VENETO  --senza-nazionale  --senza-schede  --da rapporti/fidal-gare.json
-import { mkdir, readFile, writeFile } from 'node:fs/promises';
+// Giro dei lettori: un solo comando, un solo flusso (lib/motore.mjs) per tutte le fonti.
+//   node giro.mjs elenco                        lettori disponibili, con le loro opzioni
+//   node giro.mjs tutti                         tutti i lettori attivi, uno dopo l'altro (quello del giro settimanale)
+//   node giro.mjs fidal fisky                   solo quelli indicati
+// Opzioni comuni: --solo-lettura (non scrive nel database: salva rapporti/<nome>-gare.json)
+//                 --senza-completamento (salta la seconda passata, es. le schede FIDAL)
+//                 --da <file> (un solo lettore: riparte dalle gare di un giro precedente)
+// Opzioni del lettore (con un solo lettore): vedi «node giro.mjs elenco», es. --mesi 1 --regioni LOMBARDIA
+import { caricaLettori } from './lib/registro.mjs';
+import { giroCompleto } from './lib/motore.mjs';
 
-const args = process.argv.slice(2);
-const lettore = args[0];
-const opzione = (nome) => {
-  const i = args.indexOf(`--${nome}`);
-  return i >= 0 ? args[i + 1] : undefined;
-};
-const bandiera = (nome) => args.includes(`--${nome}`);
 const log = (m) => console.log(`[${new Date().toISOString().slice(11, 19)}] ${m}`);
+const esci = (m) => { console.error(m); process.exit(2); };
 
-// Un lettore per fonte: il nome è quello della colonna «parser» della tabella dev_fonti.
-const LETTORI = {
-  fidal: async () => {
-    const { FONTE_NOME, leggiFidal } = await import('./lettori/fidal.mjs');
-    // --da <file>: riparte dalle gare già lette (rapporti/fidal-gare.json) invece di rileggere il calendario
-    const letto = opzione('da')
-      ? { gare: JSON.parse(await readFile(opzione('da'), 'utf8')).gare, rapporto: { pagine: 0, pagine_lette: 0, errori: [], da_file: opzione('da') } }
-      : await leggiFidal({
-        mesi: Number(opzione('mesi') ?? 12),
-        regioni: opzione('regioni')?.split(','),
-        nazionale: !bandiera('senza-nazionale'),
-        log,
-      });
-    // poi la scheda di ogni gara non passata: distanze, organizzatore, sito, pagina d'iscrizione, allegati
-    if (!bandiera('senza-schede')) {
-      const { completaConSchede } = await import('./lettori/fidal-schede.mjs');
-      const { scarica } = await import('./lib/http.mjs');
-      const r = await completaConSchede(letto.gare, { log, scarica });
-      Object.assign(letto.rapporto, r);
-      letto.rapporto.pagine += r.schede;
-      letto.rapporto.pagine_lette += r.schede_lette;
-      log(`Schede: ${r.schede_lette}/${r.schede} lette, ${r.schede_errori.length} errori`);
-    }
-    return { FONTE_NOME, ...letto };
-  },
-  fisky: async () => {
-    const { FONTE_NOME, leggiFisky } = await import('./lettori/fisky.mjs');
-    return { FONTE_NOME, ...(await leggiFisky({ log })) };
-  },
-};
-
-if (!LETTORI[lettore]) {
-  console.error(`Lettori disponibili: ${Object.keys(LETTORI).join(', ')}`);
-  process.exit(2);
+const lettori = await caricaLettori();
+const nomi = [];
+const date = {};
+const argv = process.argv.slice(2);
+for (let i = 0; i < argv.length; i++) {
+  const a = argv[i];
+  if (!a.startsWith('--')) { nomi.push(a); continue; }
+  const k = a.slice(2);
+  date[k] = argv[i + 1] === undefined || argv[i + 1].startsWith('--') ? true : argv[++i];
 }
 
-const iniziato_il = new Date().toISOString();
-const { FONTE_NOME, gare, rapporto } = await LETTORI[lettore]();
-const esito = rapporto.errori.length === 0 ? 'ok' : rapporto.pagine_lette > 0 ? 'parziale' : 'errore';
-log(`Lette ${rapporto.pagine_lette}/${rapporto.pagine} pagine, ${gare.length} gare tenute, ${rapporto.errori.length} errori`);
-
-await mkdir('rapporti', { recursive: true });
-const giro = { lettore, fonte_nome: FONTE_NOME, iniziato_il, esito, pagine_lette: rapporto.pagine_lette, rapporto };
-const riepilogo = { ...giro, finito_il: new Date().toISOString(), gare_tenute: gare.length };
-
-if (bandiera('solo-lettura')) {
-  await writeFile(`rapporti/${lettore}-gare.json`, JSON.stringify({ gare, giro }, null, 2));
-  log(`Solo lettura: gare salvate in rapporti/${lettore}-gare.json`);
-} else if (esito === 'errore') {
-  log('Nessuna pagina letta: niente da inviare');
-} else {
-  const { invia } = await import('./lib/database.mjs');
-  riepilogo.database = await invia(gare, giro);
-  log(`Database: ${JSON.stringify(riepilogo.database)}`);
+if (!nomi.length || nomi[0] === 'elenco') {
+  for (const l of lettori.values()) {
+    console.log(`${l.nome.padEnd(10)} ${l.fonte.padEnd(8)} ${l.attivo ? '' : '(non attivo) '}${l.descrizione}`);
+    for (const [k, o] of Object.entries(l.opzioni)) console.log(`${' '.repeat(12)}--${k}${o.tipo === 'bandiera' ? '' : ` <${o.tipo}>`}  ${o.descrizione}`);
+  }
+  process.exit(nomi.length ? 0 : 2);
 }
-// Breve rapporto nel repository: tiene attive le esecuzioni programmate (GitHub le sospende dopo 60 giorni senza commit).
-await writeFile(`rapporti/${lettore}-ultimo-giro.json`, JSON.stringify(riepilogo, null, 2) + '\n');
-if (esito === 'errore') process.exit(1);
+
+const scelti = nomi[0] === 'tutti' ? [...lettori.values()].filter((l) => l.attivo) : nomi.map((n) => lettori.get(n) ?? esci(`Lettore sconosciuto «${n}». Disponibili: ${[...lettori.keys()].join(', ')}`));
+const { 'solo-lettura': soloLettura = false, 'senza-completamento': senzaCompletamento = false, da, ...proprie } = date;
+if (Object.keys(proprie).length || da) {
+  if (scelti.length !== 1) esci('Le opzioni di un lettore (e --da) valgono con un solo lettore alla volta');
+  const ammesse = Object.keys(scelti[0].opzioni);
+  for (const k of Object.keys(proprie)) if (!ammesse.includes(k)) esci(`Opzione --${k} sconosciuta per «${scelti[0].nome}» (ammesse: ${ammesse.map((x) => `--${x}`).join(' ') || 'nessuna'})`);
+}
+
+// un lettore alla volta; se uno va in errore gli altri partono lo stesso
+const esiti = [];
+for (const l of scelti) {
+  log(`── ${l.nome} (${l.fonte}) ──`);
+  const r = await giroCompleto(l, { soloLettura, senzaCompletamento, da, opzioni: proprie, log });
+  esiti.push(r);
+  log(`${l.nome}: ${r.esito.toUpperCase()} · ${r.pagine_lette}/${r.rapporto.pagine} pagine · ${r.rapporto.gare_valide} gare valide · ${r.rapporto.errori.length} problemi`);
+}
+console.log('\nRiepilogo');
+for (const r of esiti) console.log(`  ${r.esito === 'errore' ? 'KO' : 'OK'}  ${r.lettore.padEnd(10)} ${r.esito.padEnd(9)} ${r.rapporto.gare_valide} gare, ${r.rapporto.errori.length} problemi`);
+if (esiti.some((r) => r.esito === 'errore')) process.exit(1);

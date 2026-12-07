@@ -10,7 +10,12 @@ niente credenziali, niente note interne nei file.
   (environment `test`, `LETTORE_DEV_PASSWORD`).
 - Ramo `main`: è il ramo predefinito e quello da cui partono le esecuzioni programmate.
 - Buone maniere verso le fonti: `lib/http.mjs` (nome riconoscibile, pausa di 3 secondi, pochi tentativi). Non abbassare la pausa.
-- Lettori: `fidal` e `fisky` (mappa `LETTORI` in `giro.mjs`). Ogni fonte con lettore ha la sua scheda tecnica in
+- **Un solo flusso** (dal 7/12/2026): ogni lettore è `export default definisciLettore({...})` in `lettori/<nome>.mjs`
+  e fornisce solo `pagine` e `leggi` (più `unisci`/`completa` se servono). Download, errori, controllo del contratto
+  (`lib/contratto.mjs`), esito, invio e rapporti stanno solo in `lib/motore.mjs`: non duplicarli nei lettori, non
+  chiamare `scarica` dai lettori (usare `ctx.leggiPagine`). Nuova fonte = copiare `lettori/_modello.mjs` + test in
+  `test/<nome>.test.mjs`; il registro la trova da solo e `giro.mjs tutti` la esegue. Moduli di aiuto in `lettori/parti/`.
+- Lettori: `fidal` e `fisky`. Ogni fonte con lettore ha la sua scheda tecnica in
   `dev_fonti` del sito (colonne sigla, parser, metodo, pagine…, script 007): aggiornarla quando cambia il lettore.
 - Ogni lettore ha i suoi test in `test/` (estratti ridotti delle pagine, non pagine intere).
 - Dalle sessioni cloud di Claude il database non è raggiungibile con l'utente `lettore_dev` (il proxy non fa passare

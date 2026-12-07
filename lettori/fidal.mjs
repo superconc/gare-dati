@@ -3,7 +3,8 @@
 //   - calendario nazionale (livello COD, con le internazionali) + regionale (livello REG) di tutte le regioni, 12 mesi avanti;
 //   - tipologie tenute: strada, ultramaratona (→ strada), montagna e trail (→ trail), cross (→ cross), tipologia vuota
 //     (→ senza disciplina, da classificare in /admin/); scartate pista, indoor, outdoor, marcia, nordic walking.
-import { scarica } from '../lib/http.mjs';
+import { definisciLettore } from '../lib/lettore.mjs';
+import { completaConSchede } from './parti/fidal-schede.mjs';
 import { REGIONE_DI, REGIONI_FIDAL } from '../lib/territorio.mjs';
 import { nomeLeggibile, slug, testo } from '../lib/testo.mjs';
 
@@ -131,38 +132,48 @@ export function mesiDaLeggere(mesi, oggi = new Date()) {
   return out;
 }
 
-/**
- * Giro completo: legge le pagine, tiene le tipologie volute, toglie i doppioni (una gara può stare sia nel nazionale
- * sia nel regionale). Restituisce { gare, rapporto }.
- */
-export async function leggiFidal({ mesi = 12, regioni = Object.keys(REGIONI_FIDAL), nazionale = true, log = () => {} } = {}) {
-  const richieste = [];
-  for (const m of mesiDaLeggere(mesi)) {
-    if (nazionale) richieste.push({ livello: 'COD', ...m });
-    for (const regione of regioni) richieste.push({ livello: 'REG', regione, ...m });
-  }
-  const perCodice = new Map();
-  const rapporto = { pagine: richieste.length, pagine_lette: 0, errori: [], righe: 0, scartate: {}, sconosciute: {}, tenute: {} };
-  for (const [i, q] of richieste.entries()) {
-    const url = urlCalendario(q);
-    try {
-      const { righe, tabella } = leggiPagina(await scarica(url), q);
-      rapporto.pagine_lette++;
-      if (!tabella) rapporto.errori.push(`${url}: tabella non trovata`);
-      for (const r of righe) {
-        rapporto.righe++;
-        const g = inGara(r);
-        const conta = (k) => { rapporto[k][r.tipologia || '(vuota)'] = (rapporto[k][r.tipologia || '(vuota)'] ?? 0) + 1; };
-        if (!g) { conta(SCARTATE.has(r.tipologia) ? 'scartate' : 'sconosciute'); continue; }
-        conta('tenute');
-        const gia = perCodice.get(g.codice);
-        // nel nazionale manca la regione: se la stessa gara compare anche nel regionale si completa
-        perCodice.set(g.codice, gia ? { ...gia, regione: gia.regione ?? g.regione } : g);
-      }
-    } catch (e) {
-      rapporto.errori.push(e.message);
+export default definisciLettore({
+  nome: 'fidal',
+  fonte: FONTE,
+  fonteNome: FONTE_NOME,
+  descrizione: 'Calendario FIDAL nazionale e di tutte le regioni (12 mesi), poi la scheda di ogni gara futura',
+  opzioni: {
+    mesi: { tipo: 'numero', predefinito: 12, descrizione: 'mesi da leggere, dal mese in corso' },
+    regioni: { tipo: 'elenco', predefinito: Object.keys(REGIONI_FIDAL), descrizione: 'regioni FIDAL, es. LOMBARDIA,VENETO' },
+    'senza-nazionale': { tipo: 'bandiera', descrizione: 'salta il calendario nazionale' },
+  },
+
+  pagine({ oggi, opzioni }) {
+    const out = [];
+    for (const m of mesiDaLeggere(opzioni.mesi, oggi)) {
+      const voci = [...(opzioni['senza-nazionale'] ? [] : [{ livello: 'COD', ...m }]), ...opzioni.regioni.map((regione) => ({ livello: 'REG', regione, ...m }))];
+      for (const q of voci) out.push({ ...q, url: urlCalendario(q) });
     }
-    if ((i + 1) % 20 === 0) log(`${i + 1}/${richieste.length} pagine, ${perCodice.size} gare`);
-  }
-  return { gare: [...perCodice.values()], rapporto };
-}
+    return out;
+  },
+
+  leggi(html, q, ctx) {
+    const { righe, tabella } = leggiPagina(html, q);
+    if (!tabella) ctx.segnala('lettura', 'tabella non trovata', { url: q.url });
+    const gare = [];
+    for (const r of righe) {
+      ctx.conta('righe');
+      const g = inGara(r);
+      ctx.conta(g ? 'tenute' : SCARTATE.has(r.tipologia) ? 'scartate' : 'sconosciute', r.tipologia || '(vuota)');
+      if (g) gare.push(g);
+    }
+    return gare;
+  },
+
+  // una gara può stare sia nel nazionale (senza regione) sia nel regionale: una sola, con la regione
+  unisci(gare) {
+    const perCodice = new Map();
+    for (const g of gare) {
+      const gia = perCodice.get(g.codice);
+      perCodice.set(g.codice, gia ? { ...gia, regione: gia.regione ?? g.regione } : g);
+    }
+    return [...perCodice.values()];
+  },
+
+  completa: completaConSchede,
+});

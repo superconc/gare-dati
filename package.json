@@ -9,8 +9,8 @@
   },
   "scripts": {
     "test": "node --test",
-    "fidal": "node giro.mjs fidal",
-    "fidal:prova": "node giro.mjs fidal --solo-lettura --mesi 1 --regioni LOMBARDIA"
+    "giro": "node giro.mjs tutti",
+    "prova": "node giro.mjs tutti --solo-lettura --senza-completamento"
   },
   "dependencies": {
     "pg": "^8.23.1"

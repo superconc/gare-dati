@@ -7,7 +7,7 @@
 //   - disciplina «vertical» se la gara ha solo percorsi vertical, altrimenti «sky» (anche SkySnow);
 //   - il link del nome è il sito ufficiale della gara;
 //   - le gare della Coppa Italia Youth restano come percorsi, segnati come gare giovanili.
-import { scarica } from '../lib/http.mjs';
+import { definisciLettore } from '../lib/lettore.mjs';
 import { REGIONE_DI } from '../lib/territorio.mjs';
 import { nomeLeggibile, slug, testo } from '../lib/testo.mjs';
 
@@ -132,30 +132,26 @@ export function inGare(righe, link) {
   });
 }
 
-/** Giro: calendario dell'anno in corso e del successivo (se già pubblicato), solo gare non concluse. Restituisce { gare, rapporto }. */
-export async function leggiFisky({ oggi = new Date(), log = () => {} } = {}) {
-  const anno = oggi.getUTCFullYear();
-  const rapporto = { pagine: 2, pagine_lette: 0, errori: [], righe: 0, anni: {}, senza_km: 0, senza_sito: 0 };
-  const gare = [];
-  for (const a of [anno, anno + 1]) {
-    const url = urlCalendario(a);
-    try {
-      const oggiIso = oggi.toISOString().slice(0, 10);
-      // solo le gare dell'anno della pagina e non ancora concluse (come il lettore FIDAL, che parte dal mese in corso)
-      const righe = leggiPagina(await scarica(url)).filter((r) => r.inizio.startsWith(String(a)) && (r.fine ?? r.inizio) >= oggiIso);
-      rapporto.pagine_lette++;
-      rapporto.anni[a] = righe.length;
-      rapporto.righe += righe.length;
-      rapporto.senza_km += righe.filter((r) => !r.km).length;
-      const g = inGare(righe, url);
-      rapporto.senza_sito += g.filter((x) => !x.sito_ufficiale).length;
-      gare.push(...g);
-      log(`${a}: ${righe.length} righe, ${g.length} gare`);
-    } catch (e) {
-      // il calendario dell'anno dopo può non esistere ancora: non è un errore
-      if (a === anno) rapporto.errori.push(e.message);
-      else rapporto.anni[a] = `non pubblicato (${e.message})`;
-    }
-  }
-  return { gare, rapporto };
-}
+export default definisciLettore({
+  nome: 'fisky',
+  fonte: FONTE,
+  fonteNome: FONTE_NOME,
+  descrizione: 'Calendario FISky dell\'anno in corso e del successivo, solo gare non concluse',
+
+  // il calendario dell'anno dopo può non esistere ancora: pagina facoltativa (se manca è un avviso, non un errore)
+  pagine({ oggi }) {
+    const anno = oggi.getUTCFullYear();
+    return [{ url: urlCalendario(anno), anno }, { url: urlCalendario(anno + 1), anno: anno + 1, facoltativa: true }];
+  },
+
+  // solo le gare dell'anno della pagina e non ancora concluse (come FIDAL, che parte dal mese in corso)
+  leggi(html, { url, anno }, ctx) {
+    const oggiIso = ctx.oggi.toISOString().slice(0, 10);
+    const righe = leggiPagina(html).filter((r) => r.inizio.startsWith(String(anno)) && (r.fine ?? r.inizio) >= oggiIso);
+    const gare = inGare(righe, url);
+    ctx.conta('righe', anno, righe.length);
+    ctx.conta('senza_km', null, righe.filter((r) => !r.km).length);
+    ctx.conta('senza_sito', null, gare.filter((g) => !g.sito_ufficiale).length);
+    return gare;
+  },
+});

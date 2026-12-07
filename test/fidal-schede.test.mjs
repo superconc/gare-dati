@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { leggiScheda, piattaforma, tipoAllegato } from '../lettori/fidal-schede.mjs';
+import { leggiScheda, piattaforma, tipoAllegato } from '../lettori/parti/fidal-schede.mjs';
 
 // Estratti ridotti di schede vere (senza contatti: la parte «Organizzazione/Responsabile» non viene letta)
 const riga = (e, v) => `<tr><td><b>${e}</b></td><td>${v}</td><tr>`;

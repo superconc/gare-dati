@@ -5,8 +5,8 @@
 //   - Sito web: se è una piattaforma d'iscrizione va in iscrizioni_link, altrimenti è il sito della gara;
 //   - Informazioni e Allegati: volantino e regolamento in PDF (calendario.fidal.it/files/…).
 // NON si prendono Email, Altre info, Organizzazione/Responsabile: contengono nomi, telefoni ed email di persone.
-import { distanze, kmDalNome } from './fidal.mjs';
-import { testo } from '../lib/testo.mjs';
+import { distanze, kmDalNome } from '../fidal.mjs';
+import { testo } from '../../lib/testo.mjs';
 
 // Piattaforme d'iscrizione note (dominio) e parole tipiche negli indirizzi delle pagine d'iscrizione.
 const PIATTAFORME = {
@@ -81,38 +81,32 @@ export function leggiScheda(html, nome = '') {
 const NOMI_DISTANZE = { 42.195: 'Maratona', 21.098: 'Mezza maratona', 21.097: 'Mezza maratona' };
 
 /**
- * Apre la scheda di ogni gara non ancora passata e completa: percorsi (solo se mancano), organizzatore, sito, pagina
- * d'iscrizione, allegati. Un errore su una scheda non ferma il giro: finisce nel rapporto.
+ * Fase «completamento» del lettore FIDAL: apre col motore (ctx.leggiPagine) la scheda di ogni gara non ancora passata e
+ * completa percorsi (solo se mancano), organizzatore, sito, pagina d'iscrizione, allegati. Un errore su una scheda non
+ * ferma il giro: il motore lo registra tra i problemi.
  */
-export async function completaConSchede(gare, { oggi = new Date(), log = () => {}, scarica } = {}) {
-  const oggiIso = oggi.toISOString().slice(0, 10);
+export async function completaConSchede(gare, ctx) {
+  const oggiIso = ctx.oggi.toISOString().slice(0, 10);
   const daLeggere = gare.filter((g) => g.link && g.data && g.data >= oggiIso);
-  const rapporto = { schede: daLeggere.length, schede_lette: 0, schede_errori: [], con_km: 0, con_sito: 0, con_iscrizioni: 0, con_allegati: 0 };
-  for (const [i, g] of daLeggere.entries()) {
-    try {
-      const s = leggiScheda(await scarica(g.link), g.nome);
-      if (!s) throw new Error(`${g.link}: scheda senza titolo`);
-      rapporto.schede_lette++;
-      const presi = [];
-      if (!g.percorsi?.length && s.km.length) {
-        g.percorsi = s.km.map((km) => ({ km, nome: NOMI_DISTANZE[km] ?? null }));
-        presi.push('distanze');
-        rapporto.con_km++;
-      }
-      if (s.organizzatore) { g.organizzatore = s.organizzatore; presi.push('organizzatore'); }
-      if (s.sito_ufficiale) { g.sito_ufficiale = s.sito_ufficiale; presi.push('sito'); rapporto.con_sito++; }
-      if (s.iscrizioni_link) {
-        g.iscrizioni_link = s.iscrizioni_link;
-        g.iscrizioni_piattaforma = s.iscrizioni_piattaforma;
-        presi.push('pagina d\'iscrizione');
-        rapporto.con_iscrizioni++;
-      }
-      if (s.allegati.length) { g.allegati = s.allegati; presi.push('allegati'); rapporto.con_allegati++; }
-      if (presi.length) g.dati = `${g.dati}; dalla scheda FIDAL: ${presi.join(', ')}`;
-    } catch (e) {
-      rapporto.schede_errori.push(e.message);
+  await ctx.leggiPagine(daLeggere.map((g) => ({ url: g.link, gara: g })), (html, { gara: g }) => {
+    const s = leggiScheda(html, g.nome);
+    if (!s) throw new Error('scheda senza titolo');
+    const presi = [];
+    if (!g.percorsi?.length && s.km.length) {
+      g.percorsi = s.km.map((km) => ({ km, nome: NOMI_DISTANZE[km] ?? null }));
+      presi.push('distanze');
+      ctx.conta('con_km');
     }
-    if ((i + 1) % 50 === 0) log(`${i + 1}/${daLeggere.length} schede`);
-  }
-  return rapporto;
+    if (s.organizzatore) { g.organizzatore = s.organizzatore; presi.push('organizzatore'); }
+    if (s.sito_ufficiale) { g.sito_ufficiale = s.sito_ufficiale; presi.push('sito'); ctx.conta('con_sito'); }
+    if (s.iscrizioni_link) {
+      g.iscrizioni_link = s.iscrizioni_link;
+      g.iscrizioni_piattaforma = s.iscrizioni_piattaforma;
+      presi.push('pagina d\'iscrizione');
+      ctx.conta('con_iscrizioni');
+    }
+    if (s.allegati.length) { g.allegati = s.allegati; presi.push('allegati'); ctx.conta('con_allegati'); }
+    if (presi.length) g.dati = `${g.dati}; dalla scheda FIDAL: ${presi.join(', ')}`;
+  });
+  return gare;
 }

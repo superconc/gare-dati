@@ -9,19 +9,28 @@ Il progetto completo (decisioni, fonti, regole) è nel repository del sito, file
 
 ## Come funziona
 
-- `lettori/fidal.mjs`: legge `fidal.it/calendario.php` (calendario nazionale e di tutte le regioni, 12 mesi avanti),
-  tiene strada, ultramaratona, montagna, trail e cross, scarta pista, indoor, outdoor, marcia e nordic walking.
-  Se la riga non ha distanze, le ricava dal nome («Km 9,900», «15/22/45 KM», «Mezza Maratona»).
-- `lettori/fidal-schede.mjs`: apre poi la scheda di ogni gara non passata e prende distanze, organizzatore, sito
-  (o pagina d'iscrizione, se è una piattaforma come Endu) e allegati PDF. Non salva email, telefoni e nomi dei responsabili.
-- `lettori/fisky.mjs`: legge `skyrunningitalia.it/pages/Calendario-gare-<anno>` (anno in corso e successivo, solo gare
-  non concluse); una riga per percorso con specialità, km, dislivello e link al sito della gara; righe con stessa data e
-  stesso link = una gara; disciplina «vertical» se ha solo percorsi vertical, altrimenti «sky».
-- `giro.mjs`: esegue un lettore e invia le gare al database con la funzione `dev_lettori_importa`.
-  Le gare nuove entrano in bozza; data cambiata e annullamento di gare già pubblicabili diventano proposte da
-  approvare nell'area amministratore del sito; i dati già presenti non vengono sovrascritti.
-- `.github/workflows/giro-settimanale.yml`: giro automatico il lunedì notte; si lancia anche a mano da **Actions**.
-- `rapporti/`: breve rapporto dell'ultimo giro (serve anche a tenere attive le esecuzioni programmate).
+Un solo flusso per tutte le fonti. Ogni lettore dice **solo** cosa leggere e come trasformare una pagina in gare;
+tutto il resto lo fa il motore comune, uguale per tutti.
+
+- `lib/lettore.mjs`: l'«interfaccia». Ogni `lettori/<nome>.mjs` esporta `definisciLettore({ nome, fonte, fonteNome,
+  descrizione, pagine, leggi, unisci?, completa?, opzioni? })`. Un lettore incompleto o con proprietà sbagliate viene rifiutato.
+- `lib/motore.mjs`: il flusso. Pagine → lettura (download con pausa e tentativi) → unione dei doppioni →
+  completamento facoltativo → **controllo del contratto** → esito (ok, parziale, errore) → database o file → rapporto.
+  Ogni problema ha la stessa forma: fase, messaggio, indirizzo o codice, data e ora.
+- `lib/contratto.mjs`: forma di una gara (campi ammessi, date, discipline, indirizzi, percorsi). Le gare non valide
+  sono scartate e segnalate: al database arrivano solo gare valide.
+- `lib/registro.mjs`: trova da solo i lettori nella cartella `lettori/` (niente elenchi da aggiornare).
+- `giro.mjs`: il comando. `tutti` esegue i lettori attivi uno dopo l'altro (se uno fallisce gli altri partono lo stesso).
+- Lettori:
+  - `fidal`: calendario `fidal.it` nazionale e di tutte le regioni (12 mesi). Tiene strada, ultramaratona, montagna,
+    trail e cross, scarta pista, indoor, outdoor, marcia e nordic walking; distanze anche dal nome. Completamento
+    (`lettori/parti/fidal-schede.mjs`): scheda di ogni gara futura per distanze, organizzatore, sito o pagina
+    d'iscrizione e allegati PDF, mai email, telefoni e nomi dei responsabili.
+  - `fisky`: calendario `skyrunningitalia.it` dell'anno in corso e del successivo (pagina facoltativa), solo gare non
+    concluse; disciplina «vertical» se ha solo percorsi vertical, altrimenti «sky».
+- Nel database la funzione `dev_lettori_importa` decide gara nuova (bozza), aggiornamento o proposta da approvare.
+- `.github/workflows/giro-settimanale.yml`: il lunedì notte esegue `node giro.mjs tutti`; si lancia anche a mano da **Actions**.
+- `rapporti/`: breve rapporto dell'ultimo giro di ogni lettore (serve anche a tenere attive le esecuzioni programmate).
 
 Buone maniere: nome riconoscibile (`gare-dati/0.1`), una richiesta ogni 3 secondi, una lettura a settimana.
 
@@ -30,19 +39,23 @@ Buone maniere: nome riconoscibile (`gare-dati/0.1`), una richiesta ogni 3 second
 ```bash
 npm ci
 npm test
-node giro.mjs fidal --solo-lettura --mesi 1 --regioni LOMBARDIA   # prova veloce, non scrive nel database
-node giro.mjs fidal                                              # giro completo con le schede, circa 1h20 (serve LETTORE_DEV_PASSWORD)
-node giro.mjs fidal --da rapporti/fidal-gare.json --solo-lettura  # solo le schede, partendo dalle gare già lette
-node giro.mjs fisky --solo-lettura                               # FISky: 2 pagine, pochi secondi
+node giro.mjs elenco                                              # lettori e loro opzioni
+node giro.mjs tutti --solo-lettura --senza-completamento          # prova veloce di tutti, non scrive nel database
+node giro.mjs fidal --solo-lettura --mesi 1 --regioni LOMBARDIA   # un lettore con le sue opzioni
+node giro.mjs fidal --da rapporti/fidal-gare.json --solo-lettura  # riparte dalle gare già lette (solo completamento)
+node giro.mjs tutti                                               # giro vero (serve LETTORE_DEV_PASSWORD)
 ```
 
 ## Nuova fonte
 
-1. `lettori/<parser>.mjs` che esporta `FONTE` (sigla), `FONTE_NOME` (uguale al nome in `dev_fonti`) e una funzione che
-   restituisce `{ gare, rapporto }`; test in `test/<parser>.test.mjs`.
-2. Una voce nella mappa `LETTORI` di `giro.mjs` e un passo nel workflow.
-3. Nel database del sito, scheda tecnica della fonte in `dev_fonti` (sigla, parser, metodo, pagine, frequenza, dati
-   forniti, destinazione, note tecniche): vedi `supabase/sql/007_catalogo_fonti_e_lettori_dev.sql` del sito.
+1. Copiare `lettori/_modello.mjs` in `lettori/<nome>.mjs` (nome = colonna `parser` di `dev_fonti`) e compilare le parti
+   «DA FARE»: `pagine`, `leggi` e le funzioni che trasformano l'HTML in gare.
+2. Test in `test/<nome>.test.mjs` con un estratto ridotto della pagina: è obbligatorio, `npm test` controlla che ci sia.
+3. Prova: `node giro.mjs <nome> --solo-lettura`.
+4. Nel database del sito, scheda tecnica della fonte in `dev_fonti` (sigla, parser, metodo, pagine, frequenza, dati
+   forniti, destinazione, note tecniche).
+
+Non serve toccare `giro.mjs`, il motore né il workflow.
 
 ## Accesso al database
 

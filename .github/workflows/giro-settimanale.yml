@@ -24,7 +24,7 @@ jobs:
   lettori:
     runs-on: ubuntu-latest
     environment: test # qui sta il secret LETTORE_DEV_PASSWORD (utente del database con accesso solo ai dati di test)
-    timeout-minutes: 150 # FIDAL con le schede circa 1h20, poi FISky
+    timeout-minutes: 150 # tutti i lettori: FIDAL con le schede circa 1h20, FISky pochi secondi
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -33,15 +33,12 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm test
-      - name: Lettore FIDAL
+      # Un solo passo per tutti i lettori: il motore li esegue uno dopo l'altro; se uno va in errore gli altri partono
+      # lo stesso e alla fine il passo risulta rosso. Un lettore nuovo in lettori/ entra qui da solo.
+      - name: Lettori
         env:
           LETTORE_DEV_PASSWORD: ${{ secrets.LETTORE_DEV_PASSWORD }}
-        run: node giro.mjs fidal ${{ inputs.solo_lettura && '--solo-lettura' || '' }}
-      - name: Lettore FISky
-        if: always() # anche se FIDAL ha avuto problemi
-        env:
-          LETTORE_DEV_PASSWORD: ${{ secrets.LETTORE_DEV_PASSWORD }}
-        run: node giro.mjs fisky ${{ inputs.solo_lettura && '--solo-lettura' || '' }}
+        run: node giro.mjs tutti ${{ inputs.solo_lettura && '--solo-lettura' || '' }}
       - name: Salva il rapporto del giro
         if: always()
         run: |
