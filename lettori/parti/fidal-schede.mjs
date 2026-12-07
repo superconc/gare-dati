@@ -6,42 +6,10 @@
 //   - Informazioni e Allegati: volantino e regolamento in PDF (calendario.fidal.it/files/…).
 // NON si prendono Email, Altre info, Organizzazione/Responsabile: contengono nomi, telefoni ed email di persone.
 import { distanze, kmDalNome } from '../fidal.mjs';
+import { piattaforma, pulisciUrl, tipoAllegato } from '../../lib/indirizzi.mjs';
 import { testo } from '../../lib/testo.mjs';
 
-// Piattaforme d'iscrizione note (dominio) e parole tipiche negli indirizzi delle pagine d'iscrizione.
-const PIATTAFORME = {
-  'endu.net': 'Endu', 'wedosport.net': 'WeDoSport', 'icron.it': 'ICRON', 'mysdam.net': 'SDAM', 'mysdam.it': 'SDAM',
-  'tds-live.com': 'TDS', 'otc-srl.it': 'OTC', 'kronoservice.com': 'Kronoservice', 'enternow.it': 'EnterNow',
-  'irunning.it': 'iRunning', 'racetime.it': 'Racetime', 'sportrace.it': 'SportRace', 'speedpass.it': 'Speedpass',
-  'raceresult.com': 'RaceResult', 'njuko.net': 'Njuko', 'ticketsport.it': 'TicketSport', 'eventbrite.it': 'Eventbrite',
-  'eventbrite.com': 'Eventbrite', 'amicacci.it': 'Amicacci', 'cronogare.it': 'Cronogare',
-};
-const PAROLE_ISCRIZIONE = /iscri[zv]|registr|subscri|entry|entries|sign-?up|ticket/i;
-
-/** Piattaforma d'iscrizione dell'indirizzo (nome) oppure null. */
-export function piattaforma(url) {
-  let host;
-  try { host = new URL(url).hostname.toLowerCase().replace(/^www\./, ''); } catch { return null; }
-  const voce = Object.entries(PIATTAFORME).find(([d]) => host === d || host.endsWith(`.${d}`));
-  if (voce) return voce[1];
-  return PAROLE_ISCRIZIONE.test(url) ? 'pagina d\'iscrizione' : null;
-}
-
-const pulisciUrl = (u) => {
-  const t = u.trim().replace(/\s/g, '%20');
-  const conSchema = /^https?:\/\//i.test(t) ? t : /^www\./i.test(t) ? `http://${t}` : null;
-  if (!conSchema) return null;
-  try { const x = new URL(conSchema); x.hostname = x.hostname.toLowerCase(); return x.toString(); } catch { return null; }
-};
-
-/** «… regolamento2.pdf» → Regolamento; «… volantino2.pdf» → Volantino; altrimenti Allegato. */
-export function tipoAllegato(url) {
-  const n = decodeURIComponent(url.split('/').pop() ?? '').toLowerCase();
-  if (/regolament/.test(n)) return 'Regolamento';
-  if (/volantin|locandin|flyer|brochure/.test(n)) return 'Volantino';
-  if (/percors|mappa|altimetri/.test(n)) return 'Percorso';
-  return 'Allegato';
-}
+export { piattaforma, tipoAllegato } from '../../lib/indirizzi.mjs';
 
 /** HTML della scheda → { km, organizzatore, sito_ufficiale, iscrizioni_link, allegati } (campi assenti = null/[]). */
 export function leggiScheda(html, nome = '') {

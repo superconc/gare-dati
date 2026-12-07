@@ -15,7 +15,7 @@ niente credenziali, niente note interne nei file.
   (`lib/contratto.mjs`), esito, invio e rapporti stanno solo in `lib/motore.mjs`: non duplicarli nei lettori, non
   chiamare `scarica` dai lettori (usare `ctx.leggiPagine`). Nuova fonte = copiare `lettori/_modello.mjs` + test in
   `test/<nome>.test.mjs`; il registro la trova da solo e `giro.mjs tutti` la esegue. Moduli di aiuto in `lettori/parti/`.
-- Lettori: `fidal` e `fisky`. Per i nuovi lettori seguire le specifiche nel repository del sito,
+- Lettori: `fidal`, `fisky` e `wedosport` (dal 7/12/2026). Per i nuovi lettori seguire le specifiche nel repository del sito,
   `docs/calendario-gare/specifiche-lettori.md` (procedura per fonte, nomi, contratto, famiglie, ondate, estensioni del motore). Ogni fonte con lettore ha la sua scheda tecnica in
   `dev_fonti` del sito (colonne sigla, parser, metodo, pagine…, script 007): aggiornarla quando cambia il lettore.
 - Ogni lettore ha i suoi test in `test/` (estratti ridotti delle pagine, non pagine intere).

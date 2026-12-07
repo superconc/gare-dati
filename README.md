@@ -2,7 +2,7 @@
 
 Lettori automatici (parser) del **calendario gare di corsa** di [samuelecomparetti.it](https://samuelecomparetti.it).
 
-Leggono le fonti pubbliche (calendario FIDAL e calendario FISky) e aggiornano il database del sito. **Per ora lavorano solo
+Leggono le fonti pubbliche (calendario FIDAL, calendario FISky, gare con iscrizioni su Wedosport) e aggiornano il database del sito. **Per ora lavorano solo
 sui dati di test** (tabelle `dev_` del progetto Supabase del sito): il catalogo si vede solo nell'anteprima.
 
 Il progetto completo (decisioni, fonti, regole) è nel repository del sito, file `docs/calendario-gare.md`.
@@ -28,6 +28,11 @@ tutto il resto lo fa il motore comune, uguale per tutti.
     d'iscrizione e allegati PDF, mai email, telefoni e nomi dei responsabili.
   - `fisky`: calendario `skyrunningitalia.it` dell'anno in corso e del successivo (pagina facoltativa), solo gare non
     concluse; disciplina «vertical» se ha solo percorsi vertical, altrimenti «sky».
+  - `wedosport`: pagina «Iscrizioni aperte» di `wedosport.net` (circa 90 eventi, soprattutto trail) e scheda di ogni
+    gara di corsa. Tiene trail, sky, strada e corsa in montagna, scarta sci alpinismo e altri sport, percorsi non
+    competitivi, camminate, dog trail e pacer; gare all'estero escluse finché non ci sarà il campo «nazione». Dalla
+    scheda solo i dati schema.org (organizzatore se è una società, sito ufficiale, nazione) e la sezione Download
+    (regolamento), mai i recapiti.
 - Nel database la funzione `dev_lettori_importa` decide gara nuova (bozza), aggiornamento o proposta da approvare.
 - `.github/workflows/giro-settimanale.yml`: il lunedì notte esegue `node giro.mjs tutti`; si lancia anche a mano da **Actions**.
 - `rapporti/`: breve rapporto dell'ultimo giro di ogni lettore (serve anche a tenere attive le esecuzioni programmate).
