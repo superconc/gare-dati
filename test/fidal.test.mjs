@@ -96,3 +96,25 @@ test('distanze ricavate dal nome', async () => {
   };
   for (const [nome, atteso] of Object.entries(casi)) assert.deepEqual(kmDalNome(nome), atteso, nome);
 });
+
+test('pagine del calendario: nazionale + una sola pagina regionale al mese', async () => {
+  const { default: fidal } = await import('../lettori/fidal.mjs');
+  const { valoriOpzioni } = await import('../lib/motore.mjs');
+  const oggi = new Date('2026-12-07T02:07:00Z');
+  const tutte = fidal.pagine({ oggi, opzioni: valoriOpzioni(fidal) });
+  assert.equal(tutte.length, 24); // 12 mesi × (nazionale + regionale)
+  assert.equal(tutte.filter((p) => p.livello === 'REG').length, 12);
+  assert.ok(tutte.filter((p) => p.livello === 'REG').every((p) => p.url.includes('livello=REG&new_regione=&')));
+  // regioni indicate a mano: una pagina ciascuna
+  const due = fidal.pagine({ oggi, opzioni: valoriOpzioni(fidal, { mesi: 1, regioni: 'LOMBARDIA,VENETO' }) });
+  assert.deepEqual(due.map((p) => p.regione ?? 'nazionale'), ['nazionale', 'LOMBARDIA', 'VENETO']);
+  assert.throws(() => fidal.pagine({ oggi, opzioni: valoriOpzioni(fidal, { regioni: 'PADANIA' }) }), /regioni sconosciute/);
+  assert.throws(() => fidal.pagine({ oggi, opzioni: valoriOpzioni(fidal, { schede: 'qualcuna' }) }), /--schede/);
+});
+
+test('pagina regionale unica: regione ricavata dalla provincia', () => {
+  const { righe } = leggiPagina(PAGINA, { anno: 2026, mese: 12, regione: '' });
+  const g = inGara(righe[0]);
+  assert.equal(g.provincia, 'BS');
+  assert.equal(g.regione, 'Lombardia');
+});

@@ -1,6 +1,9 @@
 // Lettore del calendario FIDAL (https://www.fidal.it/calendario.php).
 // Decisioni del 5/12/2026 (docs/calendario-gare.md del sito, «Decisioni sul lettore FIDAL»):
 //   - calendario nazionale (livello COD, con le internazionali) + regionale (livello REG) di tutte le regioni, 12 mesi avanti;
+//     dal 7/12/2026 il regionale si legge con UNA pagina al mese (new_regione vuoto = tutte le regioni insieme) invece di
+//     21: stesse gare (verificato su marzo e dicembre 2027), provincia in ogni riga, regione ricavata dalla provincia;
+//   - scheda di ogni gara futura, ma non tutte ogni settimana: vedi parti/fidal-schede.mjs («Quali schede leggere»);
 //   - tipologie tenute: strada, ultramaratona (→ strada), montagna e trail (→ trail), cross (→ cross), tipologia vuota
 //     (→ senza disciplina, da classificare in /admin/); scartate pista, indoor, outdoor, marcia, nordic walking.
 import { definisciLettore } from '../lib/lettore.mjs';
@@ -155,17 +158,22 @@ export default definisciLettore({
   nome: 'fidal',
   fonte: FONTE,
   fonteNome: FONTE_NOME,
-  descrizione: 'Calendario FIDAL nazionale e di tutte le regioni (12 mesi), poi la scheda di ogni gara futura',
+  descrizione: 'Calendario FIDAL nazionale e regionale (12 mesi, 2 pagine al mese), poi le schede: nuove, prossimi 45 giorni e a turno le altre',
   opzioni: {
     mesi: { tipo: 'numero', predefinito: 12, descrizione: 'mesi da leggere, dal mese in corso' },
-    regioni: { tipo: 'elenco', predefinito: Object.keys(REGIONI_FIDAL), descrizione: 'regioni FIDAL, es. LOMBARDIA,VENETO' },
+    regioni: { tipo: 'elenco', predefinito: [], descrizione: 'solo queste regioni FIDAL, una pagina ciascuna (es. LOMBARDIA,VENETO); predefinito: tutte in una pagina' },
     'senza-nazionale': { tipo: 'bandiera', descrizione: 'salta il calendario nazionale' },
+    schede: { tipo: 'testo', predefinito: 'turno', descrizione: '«turno»: nuove, prossimi 45 giorni e un quarto delle altre; «tutte»: ogni scheda' },
   },
 
   pagine({ oggi, opzioni }) {
+    const sconosciute = opzioni.regioni.filter((r) => !(r in REGIONI_FIDAL));
+    if (sconosciute.length) throw new Error(`regioni sconosciute: ${sconosciute.join(', ')} (ammesse: ${Object.keys(REGIONI_FIDAL).join(', ')})`);
+    if (!['turno', 'tutte'].includes(opzioni.schede)) throw new Error(`--schede: «turno» oppure «tutte», non «${opzioni.schede}»`);
+    const regioni = opzioni.regioni.length ? opzioni.regioni : ['']; // '' = tutte le regioni in una pagina
     const out = [];
     for (const m of mesiDaLeggere(opzioni.mesi, oggi)) {
-      const voci = [...(opzioni['senza-nazionale'] ? [] : [{ livello: 'COD', ...m }]), ...opzioni.regioni.map((regione) => ({ livello: 'REG', regione, ...m }))];
+      const voci = [...(opzioni['senza-nazionale'] ? [] : [{ livello: 'COD', ...m }]), ...regioni.map((regione) => ({ livello: 'REG', regione, ...m }))];
       for (const q of voci) out.push({ ...q, url: urlCalendario(q) });
     }
     return out;

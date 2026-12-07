@@ -24,7 +24,7 @@ jobs:
   lettori:
     runs-on: ubuntu-latest
     environment: test # qui sta il secret LETTORE_DEV_PASSWORD (utente del database con accesso solo ai dati di test)
-    timeout-minutes: 150 # tutti i lettori: FIDAL con le schede circa 1h20, FISky pochi secondi
+    timeout-minutes: 150 # tutti i lettori: FIDAL circa 20 minuti (1 ora senza rapporti/fidal-stato.json), gli altri pochi minuti
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -39,10 +39,13 @@ jobs:
         env:
           LETTORE_DEV_PASSWORD: ${{ secrets.LETTORE_DEV_PASSWORD }}
         run: node giro.mjs tutti ${{ inputs.solo_lettura && '--solo-lettura' || '' }}
+      # rapporti/: rapporto breve di ogni lettore (*-ultimo-giro.json) e stato dei lettori (*-stato.json, es. le schede
+      # FIDAL già lette); i file *-gare.json sono esclusi da .gitignore.
       - name: Salva il rapporto del giro
         if: always()
         run: |
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add rapporti/*-ultimo-giro.json || true
-          git diff --cached --quiet || (git commit -m "Rapporto del giro del $(date -u +%F)" && git push)
+          git add rapporti/ || true
+          # se nel frattempo qualcuno ha pubblicato su main, si riallinea e si riprova una volta
+          git diff --cached --quiet || (git commit -m "Rapporto del giro del $(date -u +%F)" && (git push || (git pull --rebase && git push)))

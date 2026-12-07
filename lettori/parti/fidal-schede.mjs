@@ -48,15 +48,68 @@ export function leggiScheda(html, nome = '') {
 
 const NOMI_DISTANZE = { 42.195: 'Maratona', 21.098: 'Mezza maratona', 21.097: 'Mezza maratona' };
 
+// Quali schede leggere (decisione del 7/12/2026, per alleggerire il giro: circa 380 pagine a settimana invece di 1.180).
+// Ogni giro legge la scheda delle gare:
+//   - nuove (codice mai letto) o con la data cambiata: subito;
+//   - dei prossimi 45 giorni: ogni settimana (iscrizioni, allegati e sito cambiano soprattutto a ridosso della gara);
+//   - più lontane: a turno, un quarto per settimana (ognuna riletta ogni 4 settimane), e comunque se l'ultima lettura ha
+//     più di 35 giorni (per esempio dopo un giro saltato).
+// Le gare saltate restano nel database con i dati della scheda già importati: l'importazione non cancella i campi che
+// mancano. L'elenco delle schede lette sta in ctx.stato.schede (solo codice, data della gara, giorno della lettura e nomi
+// dei campi presi); il motore lo salva in rapporti/fidal-stato.json dopo un invio riuscito al database.
+export const GIORNI_VICINI = 45;
+export const TURNI = 4;
+export const GIORNI_MASSIMI = 35;
+
+const GIORNO = 86_400_000;
+const iso = (d) => d.toISOString().slice(0, 10);
+const traGiorni = (d, n) => iso(new Date(d.getTime() + n * GIORNO));
+const dataIt = (s) => { const [a, m, g] = s.split('-'); return `${Number(g)}/${Number(m)}/${a}`; };
+
+/** Turno fisso della gara (0-3), dal codice: le gare lontane si dividono in quattro gruppi quasi uguali. */
+export function turno(codice) {
+  let x = 0;
+  for (const c of String(codice)) x = (x * 31 + c.charCodeAt(0)) >>> 0;
+  return x % TURNI;
+}
+/** Turno della settimana di `oggi` (settimane contate dal 1/1/1970). */
+export const turnoDellaSettimana = (oggi) => Math.floor(oggi.getTime() / (7 * GIORNO)) % TURNI;
+
+/** Perché leggere oggi la scheda della gara `g` (voce = ultima lettura salvata); null = si salta. */
+export function motivoScheda(g, voce, { oggi, tutte = false }) {
+  if (tutte) return 'tutte';
+  if (!voce) return 'nuova';
+  if (voce.data !== g.data) return 'data cambiata';
+  if (g.data <= traGiorni(oggi, GIORNI_VICINI)) return 'vicina';
+  if (turno(g.codice) === turnoDellaSettimana(oggi)) return 'turno';
+  if (!voce.letta || voce.letta < traGiorni(oggi, -GIORNI_MASSIMI)) return 'scaduta';
+  return null;
+}
+
+/** «dati» della gara: cosa è stato preso dalla scheda e quando (anche per le gare saltate, dall'ultima lettura). */
+function scriviDati(g, voce) {
+  if (voce?.presi?.length) g.dati = `${g.dati}; dalla scheda FIDAL (letta il ${dataIt(voce.letta)}): ${voce.presi.join(', ')}`;
+}
+
 /**
- * Fase «completamento» del lettore FIDAL: apre col motore (ctx.leggiPagine) la scheda di ogni gara non ancora passata e
- * completa percorsi (solo se mancano), organizzatore, sito, pagina d'iscrizione, allegati. Un errore su una scheda non
- * ferma il giro: il motore lo registra tra i problemi.
+ * Fase «completamento» del lettore FIDAL: apre col motore (ctx.leggiPagine) la scheda delle gare non ancora passate
+ * scelte da motivoScheda e completa percorsi (solo se mancano), organizzatore, sito, pagina d'iscrizione, allegati.
+ * Un errore su una scheda non ferma il giro: il motore lo registra tra i problemi.
  */
 export async function completaConSchede(gare, ctx) {
-  const oggiIso = ctx.oggi.toISOString().slice(0, 10);
-  const daLeggere = gare.filter((g) => g.link && g.data && g.data >= oggiIso);
-  await ctx.leggiPagine(daLeggere.map((g) => ({ url: g.link, gara: g })), (html, { gara: g }) => {
+  const oggiIso = iso(ctx.oggi);
+  const schede = (ctx.stato.schede ??= {});
+  const tutte = ctx.opzioni.schede === 'tutte';
+  const daLeggere = [];
+  for (const g of gare) {
+    if (!g.link || !g.data || g.data < oggiIso) continue;
+    const motivo = motivoScheda(g, schede[g.codice], { oggi: ctx.oggi, tutte });
+    ctx.conta('schede', motivo ?? 'saltate');
+    if (motivo) daLeggere.push({ url: g.link, gara: g });
+    else scriviDati(g, schede[g.codice]);
+  }
+  const lette = new Set();
+  await ctx.leggiPagine(daLeggere, (html, { gara: g }) => {
     const s = leggiScheda(html, g.nome);
     if (!s) throw new Error('scheda senza titolo');
     const presi = [];
@@ -74,7 +127,13 @@ export async function completaConSchede(gare, ctx) {
       ctx.conta('con_iscrizioni');
     }
     if (s.allegati.length) { g.allegati = s.allegati; presi.push('allegati'); ctx.conta('con_allegati'); }
-    if (presi.length) g.dati = `${g.dati}; dalla scheda FIDAL: ${presi.join(', ')}`;
+    schede[g.codice] = { data: g.data, letta: oggiIso, presi };
+    lette.add(g.codice);
+    scriviDati(g, schede[g.codice]);
   });
+  // scheda non disponibile oggi: resta valida l'ultima lettura (che verrà ritentata al prossimo giro se era nuova)
+  for (const { gara: g } of daLeggere) if (!lette.has(g.codice)) scriviDati(g, schede[g.codice]);
+  // via le gare già passate
+  for (const [codice, v] of Object.entries(schede)) if (!v?.data || v.data < oggiIso) delete schede[codice];
   return gare;
 }

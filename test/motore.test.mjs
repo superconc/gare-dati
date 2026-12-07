@@ -48,3 +48,40 @@ test('opzioni con tipo controllato', async () => {
   await eseguiLettore(l, { opzioni: { mesi: '2' }, scarica });
   await assert.rejects(eseguiLettore(l, { opzioni: { mesi: 'due' }, scarica }), /numero/);
 });
+
+test('stato del lettore: passa da ctx.stato e si salva solo dopo un invio riuscito', async () => {
+  const { mkdtemp, readFile, writeFile, mkdir } = await import('node:fs/promises');
+  const { tmpdir } = await import('node:os');
+  const { join } = await import('node:path');
+  const { giroCompleto, leggiStato, formattaStato } = await import('../lib/motore.mjs');
+  const conStato = definisciLettore({
+    nome: 'constato', fonte: 'PROVA', fonteNome: 'Prova', descrizione: 'prova',
+    pagine: () => ['https://a/2'],
+    leggi: (html) => JSON.parse(html),
+    completa: (gare, ctx) => { ctx.stato.visti = { ...ctx.stato.visti }; for (const g of gare) ctx.stato.visti[g.codice] = g.data; return gare; },
+  });
+  const cartella = await mkdtemp(join(tmpdir(), 'gare-dati-'));
+  const prima = process.cwd();
+  process.chdir(cartella);
+  try {
+    const log = () => {};
+    // solo lettura: niente stato
+    await giroCompleto(conStato, { soloLettura: true, scarica, log });
+    assert.deepEqual(await leggiStato('constato'), {});
+    // invio fallito: niente stato
+    await giroCompleto(conStato, { scarica, log, invia: async () => { throw new Error('database giù'); } });
+    assert.deepEqual(await leggiStato('constato'), {});
+    // invio riuscito: stato salvato, con le chiavi in ordine
+    await giroCompleto(conStato, { scarica, log, invia: async () => ({ inserite: 2 }) });
+    assert.deepEqual(await leggiStato('constato'), { visti: { 1: '2027-06-01', 3: '2027-06-01' } });
+    assert.equal(await readFile('rapporti/constato-stato.json', 'utf8'), formattaStato({ visti: { 3: '2027-06-01', 1: '2027-06-01' } }));
+    // file rovinato: si riparte da zero, con un avviso
+    await mkdir('rapporti', { recursive: true });
+    await writeFile('rapporti/constato-stato.json', '{ rotto');
+    const r = await giroCompleto(conStato, { scarica, log, invia: async () => ({}) });
+    assert.ok(r.rapporto.avvisi.some((a) => a.fase === 'stato'));
+    assert.deepEqual(await leggiStato('constato'), { visti: { 1: '2027-06-01', 3: '2027-06-01' } });
+  } finally {
+    process.chdir(prima);
+  }
+});

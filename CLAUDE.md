@@ -19,6 +19,10 @@ niente credenziali, niente note interne nei file.
   `docs/calendario-gare/specifiche-lettori.md` (procedura per fonte, nomi, contratto, famiglie, ondate, estensioni del motore). Ogni fonte con lettore ha la sua scheda tecnica in
   `dev_fonti` del sito (colonne sigla, parser, metodo, pagine…, script 007): aggiornarla quando cambia il lettore.
 - Ogni lettore ha i suoi test in `test/` (estratti ridotti delle pagine, non pagine intere).
+- Stato tra un giro e l'altro (dal 7/12/2026): `ctx.stato`, caricato e salvato SOLO dal motore in
+  `rapporti/<nome>-stato.json`, e salvato solo dopo un invio riuscito al database. Solo codici e date, niente dati
+  delle gare: è un repository pubblico. Lo usa `fidal` per non rileggere ogni settimana tutte le schede (regola in
+  `lettori/parti/fidal-schede.mjs`, «Quali schede leggere»).
 - Paese (dal 7/12/2026): campo `nazione` del contratto, sigla a due lettere (`IT` se manca, `ZZ` = estero senza paese);
   all'estero provincia e regione vuote. Nomi dei paesi in `lib/territorio.mjs` (`PAESI`, `siglaPaese`, `codicePaese`):
   stesso elenco di `src/lib/catalogo.ts` del sito, da tenere allineati.
