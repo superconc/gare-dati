@@ -8,10 +8,10 @@
 //   - termini d'uso verificati (nessun divieto); il robots.txt vieta /res/ e /restapi/, che non si leggono;
 //   - solo sport di corsa: Trail Running, SkyRunning, Corsa su strada, Corsa in montagna; il resto si scarta;
 //   - percorsi non competitivi, camminate, dog trail e pacer esclusi; evento solo non competitivo: scartato;
-//   - gare all'estero escluse finché il contratto non avrà il campo «nazione».
+//   - gare all'estero tenute con il campo «nazione» (sigla del paese dalla scheda; sul sito la dicitura «Estero»).
 import { definisciLettore } from '../lib/lettore.mjs';
 import { piattaforma, pulisciUrl, tipoAllegato } from '../lib/indirizzi.mjs';
-import { REGIONE_DI, siglaCapoluogo } from '../lib/territorio.mjs';
+import { ESTERO_SENZA_PAESE, PAESI, REGIONE_DI, codicePaese, siglaCapoluogo } from '../lib/territorio.mjs';
 import { nomeLeggibile, slug, testo } from '../lib/testo.mjs';
 
 export const FONTE = 'WEDOSPORT';
@@ -40,7 +40,8 @@ export function date(t) {
 
 /**
  * «Fossano (CN)» → comune + provincia; «Valmanera fraz. di Asti (AT)» → comune Asti, località Valmanera;
- * «Trento» (capoluogo senza sigla) → provincia TN; sigla che non è una provincia italiana («Lugano (CH)») → estero.
+ * «Trento» (capoluogo senza sigla) → provincia TN; sigla che non è una provincia italiana («Garmisch (DE)») → nazione DE
+ * (ZZ se non è nemmeno un paese conosciuto). Sigle uguali per provincia e paese («Lugano (CH)» = Chieti?) le risolve la scheda.
  */
 export function luogo(t) {
   const l = testo(t);
@@ -48,10 +49,11 @@ export function luogo(t) {
   let comune = (m ? m[1] : l).trim();
   const sigla = m ? m[2].toUpperCase() : siglaCapoluogo(comune);
   const estero = Boolean(m) && !REGIONE_DI[sigla];
+  const nazione = !estero ? 'IT' : PAESI[sigla] ? sigla : ESTERO_SENZA_PAESE;
   let localita = null;
   const f = comune.match(/^(.+?)\s+fraz(?:ione|\.)?\s+di\s+(.+)$/i);
   if (f) [localita, comune] = [f[1].trim(), f[2].trim()];
-  return { comune: comune || null, localita, provincia: estero ? null : sigla ?? null, estero };
+  return { comune: comune || null, localita, provincia: estero ? null : sigla ?? null, nazione };
 }
 
 /** «TDP CLASSIC TRAIL  21.00 KM, 350m D+/D-» → { nome, km: 21, dislivello: 350 }; senza distanza → km null. */
@@ -125,7 +127,6 @@ export function motivoScarto(r, oggiIso = '0000-00-00') {
   if (!r.inizio) return 'senza data';
   if ((r.fine ?? r.inizio) < oggiIso) return 'conclusa';
   if (!disciplinaDaSport(r.sport)) return `sport: ${r.sport || '?'}`;
-  if (r.estero) return 'estero';
   if (EVENTO_NON_COMPETITIVO.test(r.nome)) return 'non competitiva';
   if (r.percorsi.length && !r.percorsi.some(competitivo)) return 'non competitiva';
   return null;
@@ -155,6 +156,7 @@ export function inGara(r) {
     localita: r.localita,
     provincia: r.provincia,
     regione: r.provincia ? REGIONE_DI[r.provincia] ?? null : null,
+    nazione: r.nazione,
     circuito,
     iscrizioni_link: iscrizioniAltrove ? null : `${r.link}/iscrizioni`,
     iscrizioni_piattaforma: iscrizioniAltrove ? null : 'WeDoSport',
@@ -204,7 +206,7 @@ export function leggiScheda(html) {
     allegati.push({ tipo: (TIPI_FILE.find(([re]) => re.test(etichetta)) ?? [])[1] ?? tipoAllegato(link), link });
   }
   return {
-    nazione: e.location?.address?.addressCountry ? String(e.location.address.addressCountry).toUpperCase() : null,
+    nazione: codicePaese(e.location?.address?.addressCountry),
     annullata: /cancel/i.test(e.eventStatus ?? ''),
     organizzatore: nomeOrg && eSocieta(nomeOrg) ? nomeOrg : null,
     organizzatore_scartato: Boolean(nomeOrg) && !eSocieta(nomeOrg),
@@ -213,17 +215,20 @@ export function leggiScheda(html) {
   };
 }
 
-/** Seconda passata: la scheda di ogni gara (organizzatore, sito, regolamento; toglie le gare all'estero). */
+/** Paese della scheda (più sicuro della sigla dell'elenco: «(CH)» è Chieti o la Svizzera?); all'estero niente provincia e regione. */
+export function applicaNazione(g, nazione) {
+  if (!nazione || nazione === g.nazione) return g;
+  g.nazione = nazione;
+  if (nazione !== 'IT') { g.provincia = null; g.regione = null; }
+  return g;
+}
+
+/** Seconda passata: la scheda di ogni gara (paese, organizzatore, sito, regolamento). */
 async function completa(gare, ctx) {
-  const estere = new Set();
   await ctx.leggiPagine(gare.map((g) => ({ url: g.link, gara: g })), (html, { gara: g }) => {
     const s = leggiScheda(html);
     if (!s) throw new Error('scheda senza dati schema.org');
-    if (s.nazione && s.nazione !== 'IT') {
-      estere.add(g.codice);
-      ctx.conta('scartate', 'estero');
-      return;
-    }
+    applicaNazione(g, s.nazione);
     const presi = [];
     if (s.organizzatore) { g.organizzatore = s.organizzatore; presi.push('organizzatore'); }
     if (s.organizzatore_scartato) ctx.conta('organizzatore_non_preso');
@@ -232,7 +237,8 @@ async function completa(gare, ctx) {
     if (s.annullata) { g.annullata = true; ctx.conta('annullate'); }
     if (presi.length) g.dati = `${g.dati}; dalla scheda Wedosport: ${presi.join(', ')}`;
   });
-  return gare.filter((g) => !estere.has(g.codice));
+  for (const g of gare) if (g.nazione !== 'IT') ctx.conta('estero', g.nazione);
+  return gare;
 }
 
 export default definisciLettore({

@@ -23,11 +23,14 @@ test('date semplici e su più giorni', () => {
 });
 
 test('luoghi', () => {
-  assert.deepEqual(luogo('Carvico (BG)'), { comune: 'Carvico', provincia: 'BG', localita: null });
-  assert.deepEqual(luogo('Badia Moscheta (Firenzuola)'), { comune: 'Firenzuola', provincia: null, localita: 'Badia Moscheta' });
-  assert.deepEqual(luogo('Tarvisio - Fusine'), { comune: 'Tarvisio', provincia: null, localita: 'Fusine' });
-  assert.deepEqual(luogo('Azpeitia - Spagna'), { comune: 'Azpeitia', provincia: null, localita: null });
-  assert.deepEqual(luogo('CROAZIA'), { comune: null, provincia: null, localita: 'Croazia' });
+  assert.deepEqual(luogo('Carvico (BG)'), { comune: 'Carvico', provincia: 'BG', localita: null, nazione: 'IT' });
+  assert.deepEqual(luogo('Badia Moscheta (Firenzuola)'), { comune: 'Firenzuola', provincia: null, localita: 'Badia Moscheta', nazione: 'IT' });
+  assert.deepEqual(luogo('Tarvisio - Fusine'), { comune: 'Tarvisio', provincia: null, localita: 'Fusine', nazione: 'IT' });
+  // paese (7/12/2026): scritto per esteso → sigla
+  assert.deepEqual(luogo('Azpeitia - Spagna'), { comune: 'Azpeitia', provincia: null, localita: null, nazione: 'ES' });
+  assert.deepEqual(luogo('CROAZIA'), { comune: null, provincia: null, localita: null, nazione: 'HR' });
+  assert.deepEqual(luogo('Chamonix (Francia)'), { comune: 'Chamonix', provincia: null, localita: null, nazione: 'FR' });
+  assert.deepEqual(luogo('Zermatt - Svizzera'), { comune: 'Zermatt', provincia: null, localita: null, nazione: 'CH' });
 });
 
 test('specialità e vertical', () => {
@@ -47,6 +50,7 @@ test('righe della stessa gara → una gara con più percorsi', () => {
   assert.equal(elba.disciplina, 'sky');
   assert.equal(elba.sito_ufficiale, 'http://www.elbatrail.it');
   assert.equal(elba.regione, 'Toscana');
+  assert.equal(elba.nazione, 'IT');
   assert.deepEqual(elba.percorsi.map((p) => [p.nome, p.km, p.dislivello]), [['SkyUltra', 58, 3220], ['SkyRace', 27, 1660]]);
   const canto = gare.find((g) => g.slug === 'sky-del-canto');
   assert.equal(canto.nome, 'Sky del Canto');
@@ -58,4 +62,6 @@ test('righe della stessa gara → una gara con più percorsi', () => {
   assert.equal(domousa.data_fine, '2027-05-08');
   assert.equal(domousa.sito_ufficiale, null);
   assert.deepEqual(domousa.percorsi, []);
+  assert.equal(domousa.nazione, 'ES'); // gara all'estero: in calendario con la dicitura «Estero» (7/12/2026)
+  assert.equal(domousa.regione, null);
 });

@@ -29,3 +29,13 @@ test('contratto: segnala campi sbagliati', () => {
   const p = verificaGara(g, { fonte: 'X' }).join(' | ');
   for (const atteso of ['data non valida', 'disciplina sconosciuta', 'link non è', 'km non valido', 'campo sconosciuto «comnue»']) assert.match(p, new RegExp(atteso));
 });
+
+test('contratto: nazione a due lettere maiuscole, e all\'estero niente provincia o regione', () => {
+  const base = { fonte: 'X', codice: '1', nome: 'A', data: '2027-05-01', dati: 'd' };
+  assert.deepEqual(verificaGara({ ...base, nazione: 'IT', provincia: 'BG', regione: 'Lombardia' }), []);
+  assert.deepEqual(verificaGara({ ...base, nazione: 'CH', comune: 'Lugano' }), []);
+  assert.deepEqual(verificaGara({ ...base, nazione: 'ZZ', comune: 'Belgrado' }), []);
+  assert.match(verificaGara({ ...base, nazione: 'Spagna' }).join(), /nazione non valida/);
+  assert.match(verificaGara({ ...base, nazione: 'ch' }).join(), /nazione non valida/);
+  assert.match(verificaGara({ ...base, nazione: 'CH', provincia: 'CH', regione: 'Abruzzo' }).join(), /all'estero/);
+});

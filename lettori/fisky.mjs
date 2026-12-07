@@ -8,7 +8,7 @@
 //   - il link del nome è il sito ufficiale della gara;
 //   - le gare della Coppa Italia Youth restano come percorsi, segnati come gare giovanili.
 import { definisciLettore } from '../lib/lettore.mjs';
-import { REGIONE_DI } from '../lib/territorio.mjs';
+import { REGIONE_DI, siglaPaese } from '../lib/territorio.mjs';
 import { nomeLeggibile, slug, testo } from '../lib/testo.mjs';
 
 export const FONTE = 'FISKY';
@@ -42,24 +42,29 @@ export function date(t) {
   return { inizio: iso(g1), fine: g2 ? iso(g2) : null };
 }
 
-const PAESI = new Set(['spagna', 'francia', 'svizzera', 'austria', 'slovenia', 'croazia', 'germania', 'andorra', 'portogallo', 'grecia', 'montenegro', 'norvegia', 'regno unito', 'usa']);
-const paese = (t) => PAESI.has(t.trim().toLowerCase());
+// Paese scritto per esteso («Spagna», «CROAZIA») → sigla (campo «nazione», 7/12/2026); null se non è un paese estero.
+const paese = (t) => { const p = siglaPaese(t ?? ''); return p && p !== 'IT' ? p : null; };
 
 /**
  * «Carvico (BG)» → comune + provincia; «Badia Moscheta (Firenzuola)» → comune Firenzuola, località Badia Moscheta;
- * «Tarvisio - Fusine» → comune Tarvisio, località Fusine; «Azpeitia - Spagna» → comune Azpeitia; «CROAZIA» → nessun comune.
+ * «Tarvisio - Fusine» → comune Tarvisio, località Fusine; «Azpeitia - Spagna» → comune Azpeitia, nazione ES;
+ * «CROAZIA» → nessun comune, nazione HR.
  */
 export function luogo(t) {
   const l = testo(t).replace(/\s+/g, ' ').trim();
   let m = l.match(/^(.*?)\s*\(([A-Z]{2})\)$/);
-  if (m) return { comune: m[1].replace(/\s*-\s*/g, ' - ').trim(), provincia: m[2], localita: null };
+  if (m) return { comune: m[1].replace(/\s*-\s*/g, ' - ').trim(), provincia: m[2], localita: null, nazione: 'IT' };
   m = l.match(/^(.*?)\s*\(([^)]+)\)$/);
-  if (m) return { comune: m[2].trim(), provincia: null, localita: m[1].trim() };
-  if (!l || paese(l)) return { comune: null, provincia: null, localita: l ? nomeLeggibile(l, { sempre: true }) : null };
+  if (m) {
+    const p = paese(m[2]); // «Chamonix (Francia)»
+    return p ? { comune: m[1].trim(), provincia: null, localita: null, nazione: p } : { comune: m[2].trim(), provincia: null, localita: m[1].trim(), nazione: 'IT' };
+  }
+  if (!l) return { comune: null, provincia: null, localita: null, nazione: 'IT' };
+  if (paese(l)) return { comune: null, provincia: null, localita: null, nazione: paese(l) };
   const [primo, ...resto] = l.split(/\s+-\s+/);
   const secondo = resto.join(' - ');
-  if (secondo && paese(secondo)) return { comune: primo, provincia: null, localita: null };
-  return { comune: primo, provincia: null, localita: secondo || null };
+  if (secondo && paese(secondo)) return { comune: primo, provincia: null, localita: null, nazione: paese(secondo) };
+  return { comune: primo, provincia: null, localita: secondo || null, nazione: 'IT' };
 }
 
 /** Estrae le righe (una per percorso) dalla pagina del calendario. */
@@ -113,8 +118,9 @@ export function inGare(righe, link) {
       disciplina: rr.every((r) => eVertical(r.specialita)) ? 'vertical' : 'sky',
       comune: p.comune,
       localita: p.localita,
-      provincia: p.provincia && REGIONE_DI[p.provincia] ? p.provincia : null,
-      regione: p.provincia ? REGIONE_DI[p.provincia] ?? null : null,
+      provincia: p.nazione === 'IT' && p.provincia && REGIONE_DI[p.provincia] ? p.provincia : null,
+      regione: p.nazione === 'IT' && p.provincia ? REGIONE_DI[p.provincia] ?? null : null,
+      nazione: p.nazione,
       circuito: circuiti.join(' · ').slice(0, 200) || null,
       sito_ufficiale: rr.map((r) => r.sito).find(Boolean) ?? null,
       ente: 'FISky',

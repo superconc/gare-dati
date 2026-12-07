@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { verificaGara } from '../lib/contratto.mjs';
-import { date, disciplina, eSocieta, inGara, leggiPagina, leggiScheda, luogo, motivoScarto, nomePulito, percorso } from '../lettori/wedosport.mjs';
+import { applicaNazione, date, disciplina, eSocieta, inGara, leggiPagina, leggiScheda, luogo, motivoScarto, nomePulito, percorso } from '../lettori/wedosport.mjs';
 
 // Riquadro della pagina «Iscrizioni aperte», ridotto alle parti che il lettore usa (struttura del 7/12/2026).
 const riquadro = ({ codice, nome, data, luogo: l, sport, stato = 'Chiusura iscrizioni: Giovedì, 10 Dicembre 2026 alle 23:59', circuiti = [], percorsi = [] }) => `
@@ -64,12 +64,13 @@ test('date su un giorno e su più giorni', () => {
 });
 
 test('luoghi', () => {
-  assert.deepEqual(luogo('Fossano (CN)'), { comune: 'Fossano', localita: null, provincia: 'CN', estero: false });
-  assert.deepEqual(luogo('Valmanera fraz. di Asti (AT)'), { comune: 'Asti', localita: 'Valmanera', provincia: 'AT', estero: false });
-  assert.deepEqual(luogo('Trento'), { comune: 'Trento', localita: null, provincia: 'TN', estero: false });
-  assert.deepEqual(luogo('Ronco Scrivia'), { comune: 'Ronco Scrivia', localita: null, provincia: null, estero: false });
-  assert.deepEqual(luogo('Garmisch (DE)'), { comune: 'Garmisch', localita: null, provincia: null, estero: true });
-  // «(CH)» è anche Chieti: dalla sola pagina non si distingue, la nazione della scheda toglie la gara svizzera
+  assert.deepEqual(luogo('Fossano (CN)'), { comune: 'Fossano', localita: null, provincia: 'CN', nazione: 'IT' });
+  assert.deepEqual(luogo('Valmanera fraz. di Asti (AT)'), { comune: 'Asti', localita: 'Valmanera', provincia: 'AT', nazione: 'IT' });
+  assert.deepEqual(luogo('Trento'), { comune: 'Trento', localita: null, provincia: 'TN', nazione: 'IT' });
+  assert.deepEqual(luogo('Ronco Scrivia'), { comune: 'Ronco Scrivia', localita: null, provincia: null, nazione: 'IT' });
+  assert.deepEqual(luogo('Garmisch (DE)'), { comune: 'Garmisch', localita: null, provincia: null, nazione: 'DE' });
+  assert.equal(luogo('Atlantide (QQ)').nazione, 'ZZ'); // sigla sconosciuta: estero, paese da scegliere in /admin/
+  // «(CH)» è anche Chieti: dalla sola pagina non si distingue, la nazione della scheda decide (applicaNazione)
   assert.equal(luogo('Lugano (CH)').provincia, 'CH');
 });
 
@@ -101,7 +102,7 @@ test('pagina «Iscrizioni aperte» → gare (scarti, percorsi, luoghi)', () => {
     'corsa-degli-elfi-2026': 'non competitiva',
     '15-salo-run-for-telethon-2027': null,
     'vat-valmasti-xmas-trail-2026': null,
-    'garmisch-trail-2027': 'estero',
+    'garmisch-trail-2027': null, // all'estero: tenuta, con nazione DE (7/12/2026)
     'cronoscalata-monte-san-giorgio-2027': null,
     'monte-misma-xmas-trail-2026': 'conclusa',
     'utlac-2027': null,
@@ -136,6 +137,11 @@ test('pagina «Iscrizioni aperte» → gare (scarti, percorsi, luoghi)', () => {
   const utlac = g('utlac-2027');
   assert.equal(utlac.nome, 'UTLAC'); // la sigla resta com'è
   assert.equal(utlac.disciplina, 'sky');
+  const garmisch = g('garmisch-trail-2027');
+  assert.equal(garmisch.nazione, 'DE');
+  assert.equal(garmisch.provincia, null);
+  assert.equal(garmisch.regione, null);
+  assert.equal(pescatore.nazione, 'IT');
   assert.deepEqual(utlac.percorsi.map((p) => p.nome), ['UTLAC 250']); // il pacer non è un percorso
 });
 
@@ -152,6 +158,13 @@ test('scheda: organizzatore, sito, regolamento, estero e annullata', () => {
     ],
   });
   assert.equal(leggiScheda(scheda({ paese: 'CH' })).nazione, 'CH');
+  assert.equal(leggiScheda(scheda({ paese: 'Italia' })).nazione, 'IT'); // nome per esteso → sigla
+  // la scheda corregge l'elenco: «Lugano (CH)» letto come Chieti diventa Svizzera, senza provincia né regione
+  const lugano = applicaNazione({ nazione: 'IT', provincia: 'CH', regione: 'Abruzzo' }, 'CH');
+  assert.deepEqual(lugano, { nazione: 'CH', provincia: null, regione: null });
+  assert.deepEqual(verificaGara({ fonte: 'WEDOSPORT', codice: 'x', nome: 'x', data: '2027-01-01', dati: 'd', ...lugano }), []);
+  assert.deepEqual(applicaNazione({ nazione: 'IT', provincia: 'CH', regione: 'Abruzzo' }, 'IT').provincia, 'CH');
+  assert.deepEqual(applicaNazione({ nazione: 'IT', provincia: 'CH', regione: 'Abruzzo' }, null).provincia, 'CH');
   assert.equal(leggiScheda(scheda({ stato: 'EventCancelled' })).annullata, true);
   // nome di persona: non si prende
   const persona = leggiScheda(scheda({ org: 'Mario Bianchi', file: false }));

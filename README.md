@@ -17,20 +17,26 @@ tutto il resto lo fa il motore comune, uguale per tutti.
 - `lib/motore.mjs`: il flusso. Pagine → lettura (download con pausa e tentativi) → unione dei doppioni →
   completamento facoltativo → **controllo del contratto** → esito (ok, parziale, errore) → database o file → rapporto.
   Ogni problema ha la stessa forma: fase, messaggio, indirizzo o codice, data e ora.
-- `lib/contratto.mjs`: forma di una gara (campi ammessi, date, discipline, indirizzi, percorsi). Le gare non valide
+- `lib/contratto.mjs`: forma di una gara (campi ammessi, date, discipline, indirizzi, percorsi, paese). Le gare non valide
   sono scartate e segnalate: al database arrivano solo gare valide.
+- Paese (dal 7/12/2026): campo `nazione` con la sigla a due lettere (`IT` se manca; `ZZ` = estero senza paese, da
+  scegliere nell'admin). All'estero provincia e regione restano vuote. Nomi e sigle dei paesi in `lib/territorio.mjs`
+  (`PAESI`, `siglaPaese`, `codicePaese`), stesso elenco di `src/lib/catalogo.ts` del sito.
 - `lib/registro.mjs`: trova da solo i lettori nella cartella `lettori/` (niente elenchi da aggiornare).
 - `giro.mjs`: il comando. `tutti` esegue i lettori attivi uno dopo l'altro (se uno fallisce gli altri partono lo stesso).
 - Lettori:
   - `fidal`: calendario `fidal.it` nazionale e di tutte le regioni (12 mesi). Tiene strada, ultramaratona, montagna,
     trail e cross, scarta pista, indoor, outdoor, marcia e nordic walking; distanze anche dal nome. Completamento
     (`lettori/parti/fidal-schede.mjs`): scheda di ogni gara futura per distanze, organizzatore, sito o pagina
-    d'iscrizione e allegati PDF, mai email, telefoni e nomi dei responsabili.
+    d'iscrizione e allegati PDF, mai email, telefoni e nomi dei responsabili. Località «Belgrado --» = estero senza
+    paese (`ZZ`; «Sdd --» e «Sedi Varie --» no), «RSM» = San Marino.
   - `fisky`: calendario `skyrunningitalia.it` dell'anno in corso e del successivo (pagina facoltativa), solo gare non
-    concluse; disciplina «vertical» se ha solo percorsi vertical, altrimenti «sky».
+    concluse; disciplina «vertical» se ha solo percorsi vertical, altrimenti «sky». Paesi scritti per esteso
+    («Azpeitia - Spagna», «CROAZIA») → `nazione`.
   - `wedosport`: pagina «Iscrizioni aperte» di `wedosport.net` (circa 90 eventi, soprattutto trail) e scheda di ogni
     gara di corsa. Tiene trail, sky, strada e corsa in montagna, scarta sci alpinismo e altri sport, percorsi non
-    competitivi, camminate, dog trail e pacer; gare all'estero escluse finché non ci sarà il campo «nazione». Dalla
+    competitivi, camminate, dog trail e pacer; gare all'estero tenute (paese dalla scheda, più sicuro della sigla
+    dell'elenco: «(CH)» è Chieti o la Svizzera). Dalla
     scheda solo i dati schema.org (organizzatore se è una società, sito ufficiale, nazione) e la sezione Download
     (regolamento), mai i recapiti.
 - Nel database la funzione `dev_lettori_importa` decide gara nuova (bozza), aggiornamento o proposta da approvare.

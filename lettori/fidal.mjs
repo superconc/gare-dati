@@ -5,7 +5,7 @@
 //     (→ senza disciplina, da classificare in /admin/); scartate pista, indoor, outdoor, marcia, nordic walking.
 import { definisciLettore } from '../lib/lettore.mjs';
 import { completaConSchede } from './parti/fidal-schede.mjs';
-import { REGIONE_DI, REGIONI_FIDAL } from '../lib/territorio.mjs';
+import { ESTERO_SENZA_PAESE, REGIONE_DI, REGIONI_FIDAL } from '../lib/territorio.mjs';
 import { nomeLeggibile, slug, testo } from '../lib/testo.mjs';
 
 export const FONTE = 'FIDAL';
@@ -45,9 +45,13 @@ export function leggiPagina(html, { anno, mese, regione }) {
     const codice = link.split('/').pop();
     const circuito = testo((td[3].match(/<font[^>]*>(.*?)<\/font>/s) ?? [])[1]);
     const livello = (td[2].match(/title="([^"]+)"/) ?? [])[1] ?? testo(td[2]);
-    const localita = testo(td[5]).replace(/\s*-{2,}\s*$/, ''); // «Belgrado --»: località estera senza provincia
+    const grezza = testo(td[5]);
+    // «Belgrado --»: località senza provincia (estero, oppure «Sdd --» / «Sedi Varie --» = sede da definire)
+    const senzaProvincia = /-{2,}\s*$/.test(grezza);
+    const localita = grezza.replace(/\s*-{2,}\s*$/, '');
+    const rsm = localita.match(/^(.*?\S)(?:\s+RSM|\s*\(RSM\))$/); // «San Marino RSM», «Falciano RSM»: Repubblica di San Marino
     // «Gussago (BS)» oppure, a volte, «Roma RM»
-    const lp = localita.match(/^(.*?)\s*\(([A-Z]{2})\)\s*$/) ?? localita.match(/^(.*?\S)\s+([A-Z]{2})$/);
+    const lp = rsm ? null : localita.match(/^(.*?)\s*\(([A-Z]{2})\)\s*$/) ?? localita.match(/^(.*?\S)\s+([A-Z]{2})$/);
     righe.push({
       codice,
       link,
@@ -56,8 +60,10 @@ export function leggiPagina(html, { anno, mese, regione }) {
       data: `${mm < mese ? anno + 1 : anno}-${String(mm).padStart(2, '0')}-${String(gg).padStart(2, '0')}`,
       livello: testo(livello),
       tipologia: testo(td[4]).toUpperCase(),
-      comune: lp ? lp[1] : localita || null,
+      comune: rsm ? rsm[1] : lp ? lp[1] : localita || null,
       provincia: lp ? lp[2] : null,
+      senzaProvincia,
+      sanMarino: Boolean(rsm),
       regioneFidal: regione || null,
       circuito: circuito || null,
     });
@@ -96,11 +102,23 @@ export function kmDalNome(nome) {
   return [...km].filter((n) => n > 0 && n <= 200).sort((a, b) => a - b);
 }
 
+// «Sdd --» (sede da definire) e «Sedi Varie --» non sono località estere.
+const SEDE_DA_DEFINIRE = /^(sdd|sedi?\s+vari[ae]|da\s+definire|tbd|italia)$/i;
+
+/** Paese della gara (decisione del 7/12/2026): RSM → San Marino; «Località --» → estero senza paese (ZZ); altrimenti Italia. */
+export function nazione(r) {
+  if (r.sanMarino || /^san marino$/i.test(r.comune ?? '')) return 'SM';
+  if (r.senzaProvincia && r.comune && !SEDE_DA_DEFINIRE.test(r.comune.trim())) return ESTERO_SENZA_PAESE;
+  return 'IT';
+}
+
 /** Riga del calendario → gara per la funzione dev_lettori_importa (null se la tipologia è scartata). */
 export function inGara(r) {
   if (SCARTATE.has(r.tipologia) || !(r.tipologia in DISCIPLINA_DI)) return null;
-  const provincia = r.provincia && REGIONE_DI[r.provincia] ? r.provincia : null;
-  const regione = provincia ? REGIONE_DI[provincia] : r.regioneFidal ? REGIONI_FIDAL[r.regioneFidal] : null;
+  const paese = nazione(r);
+  const italia = paese === 'IT';
+  const provincia = italia && r.provincia && REGIONE_DI[r.provincia] ? r.provincia : null;
+  const regione = !italia ? null : provincia ? REGIONE_DI[provincia] : r.regioneFidal ? REGIONI_FIDAL[r.regioneFidal] : null;
   const percorsi = distanze(r.circuito);
   const dalNome = percorsi ? [] : kmDalNome(r.nomeFidal);
   return {
@@ -114,6 +132,7 @@ export function inGara(r) {
     comune: r.comune ? nomeLeggibile(r.comune, { sempre: true }) : null,
     provincia,
     regione,
+    nazione: paese,
     circuito: r.circuito && !percorsi ? nomeLeggibile(r.circuito).slice(0, 200) : null,
     percorsi: percorsi ?? dalNome.map((km) => ({ km, nome: NOMI_DISTANZE[km] ?? null })),
     ente: 'FIDAL',

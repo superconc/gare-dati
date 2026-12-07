@@ -19,6 +19,9 @@ niente credenziali, niente note interne nei file.
   `docs/calendario-gare/specifiche-lettori.md` (procedura per fonte, nomi, contratto, famiglie, ondate, estensioni del motore). Ogni fonte con lettore ha la sua scheda tecnica in
   `dev_fonti` del sito (colonne sigla, parser, metodo, pagine…, script 007): aggiornarla quando cambia il lettore.
 - Ogni lettore ha i suoi test in `test/` (estratti ridotti delle pagine, non pagine intere).
+- Paese (dal 7/12/2026): campo `nazione` del contratto, sigla a due lettere (`IT` se manca, `ZZ` = estero senza paese);
+  all'estero provincia e regione vuote. Nomi dei paesi in `lib/territorio.mjs` (`PAESI`, `siglaPaese`, `codicePaese`):
+  stesso elenco di `src/lib/catalogo.ts` del sito, da tenere allineati.
 - Dalle sessioni cloud di Claude il database non è raggiungibile con l'utente `lettore_dev` (il proxy non fa passare
   le connessioni PostgreSQL): per le prove usare `--solo-lettura` e caricare il file con la Management API, come
   descritto nel `CLAUDE.md` del sito.

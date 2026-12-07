@@ -26,6 +26,8 @@ export function inGara(r, link) {
     data: r.data, // AAAA-MM-GG
     disciplina: null, // strada, trail, sky, vertical, tower, cross oppure null
     comune: null,
+    provincia: null, // sigla (BG); solo in Italia
+    nazione: 'IT', // sigla del paese (CH, ES…; ZZ = estero senza paese); all'estero provincia e regione restano null
     percorsi: [], // [{ km, dislivello, nome }]
     dati: 'nome, data', // quali dati dà questa fonte (si vede nell'admin)
   };
