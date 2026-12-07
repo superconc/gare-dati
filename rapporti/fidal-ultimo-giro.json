@@ -1,22 +1,67 @@
 {
   "lettore": "fidal",
+  "fonte": "FIDAL",
   "fonte_nome": "FIDAL – calendario nazionale",
-  "iniziato_il": "2026-12-06T14:32:28.192Z",
-  "esito": "ok",
-  "pagine_lette": 953,
+  "iniziato_il": "2026-12-07T11:20:16.253Z",
+  "esito": "errore",
+  "pagine_lette": 1181,
   "rapporto": {
-    "pagine": 953,
-    "pagine_lette": 953,
-    "errori": [],
-    "da_file": "/tmp/claude-0/s/791893634336/scratchpad/fidal-gare-originale.json",
-    "schede": 953,
-    "schede_lette": 953,
-    "schede_errori": [],
-    "con_km": 58,
-    "con_sito": 562,
-    "con_iscrizioni": 1,
-    "con_allegati": 124
+    "pagine": 1181,
+    "pagine_lette": 1181,
+    "fasi": {
+      "lettura": {
+        "pagine": 264,
+        "lette": 264,
+        "facoltative_mancanti": 0
+      },
+      "completamento": {
+        "pagine": 917,
+        "lette": 917,
+        "facoltative_mancanti": 0
+      }
+    },
+    "gare_lette": 965,
+    "gare_valide": 964,
+    "errori": [
+      {
+        "fase": "contratto",
+        "messaggio": "link non è un indirizzo web",
+        "codice": "REG45490",
+        "quando": "2026-12-07T12:19:21.097Z"
+      },
+      {
+        "fase": "database",
+        "messaggio": "Manca LETTORE_DEV_PASSWORD (GitHub Secrets, environment «test»)",
+        "quando": "2026-12-07T12:19:21.122Z"
+      }
+    ],
+    "avvisi": [],
+    "statistiche": {
+      "righe": 1148,
+      "tenute": {
+        "STRADA": 708,
+        "CROSS": 147,
+        "TRAIL": 66,
+        "ULTRAMARATONA": 17,
+        "MONTAGNA": 25,
+        "(vuota)": 2
+      },
+      "scartate": {
+        "INDOOR": 91,
+        "PISTA": 27,
+        "MARCIA SU STRADA": 7,
+        "OUTDOOR": 50,
+        "NORDIC WALKING": 4
+      },
+      "sconosciute": {
+        "PIAZZA E ALTRI AMBITI": 4
+      },
+      "con_sito": 549,
+      "con_allegati": 96,
+      "con_iscrizioni": 1
+    },
+    "errori_totali": 2
   },
-  "finito_il": "2026-12-06T15:20:14.137Z",
-  "gare_tenute": 963
+  "finito_il": "2026-12-07T12:19:21.122Z",
+  "gare_inviate": 0
 }
