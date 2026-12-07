@@ -41,7 +41,7 @@ export function leggiPagina(html, { anno, mese, regione }) {
     const [gg, mm] = testo(td[1]).split('/').map(Number);
     const a = td[3].match(/<a href="([^"]+)"[^>]*>(.*?)<\/a>/s);
     if (!a || !gg || !mm) continue;
-    const link = a[1].replace(/^http:/, 'https:');
+    const link = a[1].trim().replace(/^http:/, 'https:').replace(/\s/g, '%20'); // la FIDAL a volte lascia spazi nell'indirizzo
     const codice = link.split('/').pop();
     const circuito = testo((td[3].match(/<font[^>]*>(.*?)<\/font>/s) ?? [])[1]);
     const livello = (td[2].match(/title="([^"]+)"/) ?? [])[1] ?? testo(td[2]);

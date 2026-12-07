@@ -8,7 +8,7 @@ const PAGINA = `<div class="table_btm"><table width="100%" class="table"><thead 
 <tr><td><i class="fa fa-circle" style="color:green;"></i></td><td><b style="color:black;" title="Domenica">06/12</b></td><td><abbr title="REGIONALE OPEN">R</abbr></td><td style="text-align: left;"><a href="https://www.fidal.it/calendario/XIX-MEMORIAL/REG45249">XIX MEMORIAL MARIO MOSCA - XXII CROSS DI GUSSAGO</a><br><font style="font-style: italic;"></font></td><td style="text-align: left;">CROSS</td><td style="text-align: left;">Gussago (BS)</td></tr>
 <tr><td><i></i></td><td><b title="Domenica">20/12</b></td><td><abbr title="REGIONALE OPEN">R</abbr></td><td><a href="https://www.fidal.it/calendario/HAMMER/REG45468">HAMMER-RY CHRISTMAS</a><br><font style="font-style: italic;"></font></td><td>PISTA</td><td>Busto Arsizio (VA)</td></tr>
 <tr><td><i></i></td><td><b title="Domenica">13/12</b></td><td><abbr title="NAZIONALE">N</abbr></td><td><a href="http://www.fidal.it/calendario/MEZZA/COD1">MEZZA MARATONA DI NATALE - ANNULLATA</a><br><font style="font-style: italic;">CIRCUITO DI PROVA - 3^ PROVA</font></td><td>ULTRAMARATONA</td><td>Roma RM</td></tr>
-<tr><td><i></i></td><td><b title="Domenica">14/12</b></td><td><abbr title="NAZIONALE">N</abbr></td><td><a href="https://www.fidal.it/calendario/X/COD2">GARA SENZA TIPO</a><br><font></font></td><td></td><td>Parigi (FRA)</td></tr>
+<tr><td><i></i></td><td><b title="Domenica">14/12</b></td><td><abbr title="NAZIONALE">N</abbr></td><td><a href="https://www.fidal.it/calendario/Gara senza-tipo/COD2">GARA SENZA TIPO</a><br><font></font></td><td></td><td>Parigi (FRA)</td></tr>
 </tbody></table></div>`;
 
 test('legge le righe della tabella', () => {
@@ -21,6 +21,7 @@ test('legge le righe della tabella', () => {
     tipologia: 'CROSS', comune: 'Gussago', provincia: 'BS', regioneFidal: 'LOMBARDIA', circuito: null,
   });
   assert.equal(righe[2].link, 'https://www.fidal.it/calendario/MEZZA/COD1'); // http → https
+  assert.equal(righe[3].link, 'https://www.fidal.it/calendario/Gara%20senza-tipo/COD2'); // spazio nell'indirizzo (REG45490, 7/12/2026)
 });
 
 test('tiene, classifica e scarta le tipologie come deciso', () => {
