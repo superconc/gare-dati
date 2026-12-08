@@ -1,6 +1,14 @@
-# Giro settimanale dei lettori: legge le fonti e aggiorna il database di TEST (tabelle dev_ di Supabase).
-# Programmato il lunedì notte (decisione del 5/12/2026): 2:07 UTC = 3:07 ora solare italiana, 4:07 ora legale.
-# Si può lanciare anche a mano: Actions → «Giro settimanale» → Run workflow.
+# Giro dei lettori: legge le fonti e aggiorna il database. Due ambienti, stesso codice (lib/database.mjs):
+#   - test        (tabelle dev_ di Supabase)  → passo «test», environment GitHub «test», secret LETTORE_DEV_PASSWORD
+#   - produzione  (tabelle prod_ di Supabase) → passo «produzione», environment GitHub «produzione», secret LETTORE_PROD_PASSWORD
+# Le fonti si leggono una volta sola: con «test e produzione» il passo di test legge anche per la produzione
+# (--condividi prod) e il passo di produzione invia le stesse gare (--riusa-lettura). Ogni ambiente ha il suo stato
+# (rapporti/dev/, rapporti/prod/): se gli stati sono diversi il test legge tutto (circa un'ora), così la lettura vale
+# per entrambi; se il riuso non è sicuro la produzione legge da sola. Con «produzione» la produzione legge da sola.
+#
+# Programmazione: il lunedì notte (decisione del 5/12/2026), 2:07 UTC = 3:07 ora solare italiana, 4:07 ora legale,
+# SOLO il test. La produzione per ora parte solo a mano (Actions → «Giro settimanale» → Run workflow → «test e
+# produzione» o «produzione»); la sua programmazione si decide in seguito (richiesta di Debora dell'8/12/2026).
 name: Giro settimanale
 
 on:
@@ -8,6 +16,14 @@ on:
     - cron: '7 2 * * 1'
   workflow_dispatch:
     inputs:
+      ambienti:
+        description: 'Dove scrivere le gare lette'
+        type: choice
+        options:
+          - test
+          - test e produzione
+          - produzione
+        default: test
       solo_lettura:
         description: 'Solo lettura (non scrive nel database)'
         type: boolean
@@ -21,10 +37,11 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  lettori:
+  test:
+    if: github.event_name == 'schedule' || inputs.ambienti != 'produzione'
     runs-on: ubuntu-latest
     environment: test # qui sta il secret LETTORE_DEV_PASSWORD (utente del database con accesso solo ai dati di test)
-    timeout-minutes: 150 # tutti i lettori: FIDAL circa 20 minuti (1 ora senza rapporti/fidal-stato.json), gli altri pochi minuti
+    timeout-minutes: 150 # tutti i lettori: FIDAL circa 20 minuti (1 ora senza stato o con stati diversi tra test e produzione), gli altri pochi minuti
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -35,12 +52,21 @@ jobs:
       - run: npm test
       # Un solo passo per tutti i lettori: il motore li esegue uno dopo l'altro; se uno va in errore gli altri partono
       # lo stesso e alla fine il passo risulta rosso. Un lettore nuovo in lettori/ entra qui da solo.
-      - name: Lettori
+      - name: Lettori (test)
         env:
           LETTORE_DEV_PASSWORD: ${{ secrets.LETTORE_DEV_PASSWORD }}
-        run: node giro.mjs tutti ${{ inputs.solo_lettura && '--solo-lettura' || '' }}
-      # rapporti/: rapporto breve di ogni lettore (*-ultimo-giro.json) e stato dei lettori (*-stato.json, es. le schede
-      # FIDAL già lette); i file *-gare.json sono esclusi da .gitignore.
+        run: node giro.mjs tutti --ambiente dev ${{ inputs.ambienti == 'test e produzione' && '--condividi prod' || '' }} ${{ inputs.solo_lettura && '--solo-lettura' || '' }}
+      # la lettura (rapporti/*-gare.json, esclusa dal repository) passa al passo di produzione
+      - name: Conserva la lettura per la produzione
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: lettura
+          path: rapporti/*-gare.json
+          retention-days: 1
+          if-no-files-found: ignore
+      # rapporti/dev/: rapporto breve di ogni lettore (*-ultimo-giro.json) e stato dei lettori nel test (*-stato.json,
+      # es. le schede FIDAL già lette); le letture (rapporti/*-gare.json) sono escluse da .gitignore.
       - name: Salva il rapporto del giro
         if: always()
         run: |
@@ -49,3 +75,56 @@ jobs:
           git add rapporti/ || true
           # se nel frattempo qualcuno ha pubblicato su main, si riallinea e si riprova una volta
           git diff --cached --quiet || (git commit -m "Rapporto del giro del $(date -u +%F)" && (git push || (git pull --rebase && git push)))
+
+  produzione:
+    needs: test
+    # solo a mano, finché non si decide la programmazione; parte anche se il test è saltato o ha avuto problemi
+    if: always() && github.event_name == 'workflow_dispatch' && inputs.ambienti != 'test' && needs.test.result != 'cancelled'
+    runs-on: ubuntu-latest
+    environment: produzione # qui sta il secret LETTORE_PROD_PASSWORD (utente del database con accesso solo ai dati di produzione)
+    timeout-minutes: 150 # pochi minuti se riusa la lettura del test; come il test se legge da sola
+    env:
+      AMBIENTI: ${{ inputs.ambienti }}
+      SOLO_LETTURA: ${{ inputs.solo_lettura }}
+    steps:
+      - name: Verifica la password
+        env:
+          PASSWORD: ${{ secrets.LETTORE_PROD_PASSWORD }}
+        run: |
+          if [ "$SOLO_LETTURA" != "true" ] && [ -z "$PASSWORD" ]; then
+            echo "::error::Manca il secret LETTORE_PROD_PASSWORD: aggiungerlo in Settings → Environments → produzione (password dell'utente lettore_prod)."
+            exit 1
+          fi
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - name: Prendi la lettura del test
+        if: needs.test.result != 'skipped'
+        continue-on-error: true
+        uses: actions/download-artifact@v4
+        with:
+          name: lettura
+          path: rapporti
+      - name: Lettori (produzione)
+        env:
+          LETTORE_PROD_PASSWORD: ${{ secrets.LETTORE_PROD_PASSWORD }}
+        run: |
+          if [ "$SOLO_LETTURA" = "true" ] && [ "$AMBIENTI" != "produzione" ]; then
+            echo "Solo lettura: le gare lette sono quelle del passo di test, niente da fare qui."
+          elif [ "$AMBIENTI" = "test e produzione" ]; then
+            # riusa la lettura del test; per ogni lettore, se non è sicuro (o manca) legge da solo
+            node giro.mjs tutti --ambiente prod --riusa-lettura
+          else
+            node giro.mjs tutti --ambiente prod $([ "$SOLO_LETTURA" = "true" ] && echo --solo-lettura)
+          fi
+      - name: Salva il rapporto del giro
+        if: always()
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add rapporti/ || true
+          git diff --cached --quiet || (git commit -m "Rapporto del giro (produzione) del $(date -u +%F)" && (git push || (git pull --rebase && git push)))

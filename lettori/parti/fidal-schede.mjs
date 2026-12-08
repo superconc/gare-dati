@@ -56,7 +56,8 @@ const NOMI_DISTANZE = { 42.195: 'Maratona', 21.098: 'Mezza maratona', 21.097: 'M
 //     più di 35 giorni (per esempio dopo un giro saltato).
 // Le gare saltate restano nel database con i dati della scheda già importati: l'importazione non cancella i campi che
 // mancano. L'elenco delle schede lette sta in ctx.stato.schede (solo codice, data della gara, giorno della lettura e nomi
-// dei campi presi); il motore lo salva in rapporti/fidal-stato.json dopo un invio riuscito al database.
+// dei campi presi); il motore lo salva dopo un invio riuscito al database, uno per ambiente perché descrive ciò che
+// quel database ha già ricevuto: rapporti/dev/fidal-stato.json (test) e rapporti/prod/fidal-stato.json (produzione).
 export const GIORNI_VICINI = 45;
 export const TURNI = 4;
 export const GIORNI_MASSIMI = 35;
