@@ -47,8 +47,8 @@ tutto il resto lo fa il motore comune, uguale per tutti.
     scheda solo i dati schema.org (organizzatore se è una società, sito ufficiale, nazione) e la sezione Download
     (regolamento), mai i recapiti.
 - Nel database la funzione `dev_lettori_importa` decide gara nuova (bozza), aggiornamento o proposta da approvare.
-  Le gare approvate o modificate a mano dall'admin non si toccano più, nemmeno la data: passa solo l'annullamento letto
-  dalla fonte, come proposta se la gara è online (dall'8/12/2026, script 018 e 019 del sito).
+  Le gare approvate o modificate a mano dall'admin non si toccano più: passano solo l'annullamento e il cambio di data
+  letti dalla fonte, come proposta se la gara è online (dall'8/12/2026, script 018, 019 e 020 del sito).
 - `.github/workflows/giro-settimanale.yml`: il lunedì notte esegue `node giro.mjs tutti`; si lancia anche a mano da **Actions**.
 - `rapporti/`: breve rapporto dell'ultimo giro di ogni lettore (serve anche a tenere attive le esecuzioni programmate)
   e stato dei lettori che lo usano (`<nome>-stato.json`); il workflow salva entrambi nel repository.
