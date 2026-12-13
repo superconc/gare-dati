@@ -2,53 +2,41 @@
   "lettore": "fidal",
   "fonte": "FIDAL",
   "fonte_nome": "FIDAL – calendario nazionale",
-  "iniziato_il": "2026-12-07T11:20:16.253Z",
-  "esito": "errore",
-  "pagine_lette": 1181,
+  "iniziato_il": "2026-12-13T20:24:19.492Z",
+  "esito": "ok",
+  "pagine_lette": 392,
   "rapporto": {
-    "pagine": 1181,
-    "pagine_lette": 1181,
+    "pagine": 392,
+    "pagine_lette": 392,
     "fasi": {
       "lettura": {
-        "pagine": 264,
-        "lette": 264,
+        "pagine": 24,
+        "lette": 24,
         "facoltative_mancanti": 0
       },
       "completamento": {
-        "pagine": 917,
-        "lette": 917,
+        "pagine": 368,
+        "lette": 368,
         "facoltative_mancanti": 0
       }
     },
-    "gare_lette": 965,
-    "gare_valide": 964,
-    "errori": [
-      {
-        "fase": "contratto",
-        "messaggio": "link non è un indirizzo web",
-        "codice": "REG45490",
-        "quando": "2026-12-07T12:19:21.097Z"
-      },
-      {
-        "fase": "database",
-        "messaggio": "Manca LETTORE_DEV_PASSWORD (GitHub Secrets, environment «test»)",
-        "quando": "2026-12-07T12:19:21.122Z"
-      }
-    ],
+    "gare_lette": 1001,
+    "gare_valide": 1001,
+    "errori": [],
     "avvisi": [],
     "statistiche": {
-      "righe": 1148,
+      "righe": 1199,
       "tenute": {
-        "STRADA": 708,
-        "CROSS": 147,
-        "TRAIL": 66,
+        "STRADA": 718,
+        "CROSS": 171,
+        "TRAIL": 67,
         "ULTRAMARATONA": 17,
-        "MONTAGNA": 25,
+        "MONTAGNA": 26,
         "(vuota)": 2
       },
       "scartate": {
-        "INDOOR": 91,
-        "PISTA": 27,
+        "INDOOR": 104,
+        "PISTA": 29,
         "MARCIA SU STRADA": 7,
         "OUTDOOR": 50,
         "NORDIC WALKING": 4
@@ -56,12 +44,29 @@
       "sconosciute": {
         "PIAZZA E ALTRI AMBITI": 4
       },
-      "con_sito": 549,
-      "con_allegati": 96,
+      "schede": {
+        "vicina": 151,
+        "nuova": 33,
+        "saltate": 549,
+        "turno": 180,
+        "data cambiata": 4
+      },
+      "con_sito": 190,
+      "con_allegati": 78,
       "con_iscrizioni": 1
     },
-    "errori_totali": 2
+    "errori_totali": 0
   },
-  "finito_il": "2026-12-07T12:19:21.122Z",
-  "gare_inviate": 0
+  "ambiente": "dev",
+  "lettura_riusata": false,
+  "finito_il": "2026-12-13T20:43:58.307Z",
+  "gare_inviate": 1001,
+  "database": {
+    "proposte": 3,
+    "gare_lette": 1001,
+    "gare_nuove": 35,
+    "segnalazioni": 0,
+    "gare_aggiornate": 18,
+    "gare_bloccate_admin": 1
+  }
 }

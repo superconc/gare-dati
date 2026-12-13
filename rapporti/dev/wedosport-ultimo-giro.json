@@ -1,0 +1,53 @@
+{
+  "lettore": "wedosport",
+  "fonte": "WEDOSPORT",
+  "fonte_nome": "Wedosport",
+  "iniziato_il": "2026-12-13T20:44:02.988Z",
+  "esito": "ok",
+  "pagine_lette": 84,
+  "rapporto": {
+    "pagine": 84,
+    "pagine_lette": 84,
+    "fasi": {
+      "lettura": {
+        "pagine": 1,
+        "lette": 1,
+        "facoltative_mancanti": 0
+      },
+      "completamento": {
+        "pagine": 83,
+        "lette": 83,
+        "facoltative_mancanti": 0
+      }
+    },
+    "gare_lette": 83,
+    "gare_valide": 83,
+    "errori": [],
+    "avvisi": [],
+    "statistiche": {
+      "eventi": 92,
+      "scartate": {
+        "Sci Alpinismo": 5,
+        "Altri Sport": 2,
+        "non competitiva": 2
+      },
+      "senza_km": 4,
+      "con_sito": 74,
+      "con_allegati": 17,
+      "organizzatore_non_preso": 2
+    },
+    "errori_totali": 0
+  },
+  "ambiente": "dev",
+  "lettura_riusata": false,
+  "finito_il": "2026-12-13T20:48:15.449Z",
+  "gare_inviate": 83,
+  "database": {
+    "proposte": 0,
+    "gare_lette": 83,
+    "gare_nuove": 3,
+    "segnalazioni": 0,
+    "gare_aggiornate": 4,
+    "gare_bloccate_admin": 0
+  }
+}

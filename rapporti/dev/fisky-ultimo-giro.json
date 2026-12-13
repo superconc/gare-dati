@@ -2,8 +2,8 @@
   "lettore": "fisky",
   "fonte": "FISKY",
   "fonte_nome": "FISky – calendario federale",
-  "iniziato_il": "2026-12-07T12:19:21.123Z",
-  "esito": "errore",
+  "iniziato_il": "2026-12-13T20:43:58.308Z",
+  "esito": "ok",
   "pagine_lette": 2,
   "rapporto": {
     "pagine": 2,
@@ -17,24 +17,28 @@
     },
     "gare_lette": 55,
     "gare_valide": 55,
-    "errori": [
-      {
-        "fase": "database",
-        "messaggio": "Manca LETTORE_DEV_PASSWORD (GitHub Secrets, environment «test»)",
-        "quando": "2026-12-07T12:19:26.532Z"
-      }
-    ],
+    "errori": [],
     "avvisi": [],
     "statistiche": {
       "righe": {
         "2026": 0,
-        "2027": 92
+        "2027": 93
       },
       "senza_km": 2,
       "senza_sito": 3
     },
-    "errori_totali": 1
+    "errori_totali": 0
   },
-  "finito_il": "2026-12-07T12:19:26.532Z",
-  "gare_inviate": 0
+  "ambiente": "dev",
+  "lettura_riusata": false,
+  "finito_il": "2026-12-13T20:44:02.987Z",
+  "gare_inviate": 55,
+  "database": {
+    "proposte": 0,
+    "gare_lette": 55,
+    "gare_nuove": 0,
+    "segnalazioni": 0,
+    "gare_aggiornate": 1,
+    "gare_bloccate_admin": 0
+  }
 }
