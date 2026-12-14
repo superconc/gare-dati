@@ -2,12 +2,12 @@
   "lettore": "fidal",
   "fonte": "FIDAL",
   "fonte_nome": "FIDAL – calendario nazionale",
-  "iniziato_il": "2026-12-13T20:24:19.492Z",
+  "iniziato_il": "2026-12-14T17:13:07.869Z",
   "esito": "ok",
-  "pagine_lette": 392,
+  "pagine_lette": 358,
   "rapporto": {
-    "pagine": 392,
-    "pagine_lette": 392,
+    "pagine": 358,
+    "pagine_lette": 358,
     "fasi": {
       "lettura": {
         "pagine": 24,
@@ -15,28 +15,28 @@
         "facoltative_mancanti": 0
       },
       "completamento": {
-        "pagine": 368,
-        "lette": 368,
+        "pagine": 334,
+        "lette": 334,
         "facoltative_mancanti": 0
       }
     },
-    "gare_lette": 1001,
-    "gare_valide": 1001,
+    "gare_lette": 1023,
+    "gare_valide": 1023,
     "errori": [],
     "avvisi": [],
     "statistiche": {
-      "righe": 1199,
+      "righe": 1227,
       "tenute": {
-        "STRADA": 718,
-        "CROSS": 171,
+        "STRADA": 732,
+        "CROSS": 178,
         "TRAIL": 67,
         "ULTRAMARATONA": 17,
-        "MONTAGNA": 26,
+        "MONTAGNA": 27,
         "(vuota)": 2
       },
       "scartate": {
-        "INDOOR": 104,
-        "PISTA": 29,
+        "PISTA": 34,
+        "INDOOR": 105,
         "MARCIA SU STRADA": 7,
         "OUTDOOR": 50,
         "NORDIC WALKING": 4
@@ -45,28 +45,27 @@
         "PIAZZA E ALTRI AMBITI": 4
       },
       "schede": {
-        "vicina": 151,
-        "nuova": 33,
-        "saltate": 549,
-        "turno": 180,
-        "data cambiata": 4
+        "vicina": 124,
+        "nuova": 23,
+        "saltate": 569,
+        "turno": 187
       },
-      "con_sito": 190,
-      "con_allegati": 78,
+      "con_sito": 168,
+      "con_allegati": 58,
       "con_iscrizioni": 1
     },
     "errori_totali": 0
   },
   "ambiente": "dev",
   "lettura_riusata": false,
-  "finito_il": "2026-12-13T20:43:58.307Z",
-  "gare_inviate": 1001,
+  "finito_il": "2026-12-14T17:31:03.991Z",
+  "gare_inviate": 1023,
   "database": {
-    "proposte": 3,
-    "gare_lette": 1001,
-    "gare_nuove": 35,
+    "proposte": 1,
+    "gare_lette": 1023,
+    "gare_nuove": 20,
     "segnalazioni": 0,
-    "gare_aggiornate": 18,
+    "gare_aggiornate": 5,
     "gare_bloccate_admin": 1
   }
 }

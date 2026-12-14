@@ -2,7 +2,7 @@
   "lettore": "fisky",
   "fonte": "FISKY",
   "fonte_nome": "FISky – calendario federale",
-  "iniziato_il": "2026-12-13T20:43:58.308Z",
+  "iniziato_il": "2026-12-14T17:31:03.992Z",
   "esito": "ok",
   "pagine_lette": 2,
   "rapporto": {
@@ -31,14 +31,14 @@
   },
   "ambiente": "dev",
   "lettura_riusata": false,
-  "finito_il": "2026-12-13T20:44:02.987Z",
+  "finito_il": "2026-12-14T17:31:08.522Z",
   "gare_inviate": 55,
   "database": {
     "proposte": 0,
     "gare_lette": 55,
     "gare_nuove": 0,
     "segnalazioni": 0,
-    "gare_aggiornate": 1,
+    "gare_aggiornate": 0,
     "gare_bloccate_admin": 0
   }
 }
