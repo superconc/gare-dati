@@ -2,12 +2,12 @@
   "lettore": "fidal",
   "fonte": "FIDAL",
   "fonte_nome": "FIDAL – calendario nazionale",
-  "iniziato_il": "2026-12-14T17:13:07.869Z",
+  "iniziato_il": "2026-12-17T17:36:18.363Z",
   "esito": "ok",
-  "pagine_lette": 358,
+  "pagine_lette": 961,
   "rapporto": {
-    "pagine": 358,
-    "pagine_lette": 358,
+    "pagine": 961,
+    "pagine_lette": 961,
     "fasi": {
       "lettura": {
         "pagine": 24,
@@ -15,57 +15,60 @@
         "facoltative_mancanti": 0
       },
       "completamento": {
-        "pagine": 334,
-        "lette": 334,
+        "pagine": 937,
+        "lette": 937,
         "facoltative_mancanti": 0
       }
     },
-    "gare_lette": 1023,
-    "gare_valide": 1023,
+    "gare_lette": 1062,
+    "gare_valide": 1062,
     "errori": [],
-    "avvisi": [],
+    "avvisi": [
+      {
+        "fase": "stato",
+        "messaggio": "Stato diverso tra «dev» e «prod»: lettura completa (senza stato), così vale per entrambi",
+        "quando": "2026-12-17T17:36:18.363Z"
+      }
+    ],
     "statistiche": {
-      "righe": 1227,
+      "righe": 1302,
       "tenute": {
-        "STRADA": 732,
-        "CROSS": 178,
-        "TRAIL": 67,
+        "STRADA": 747,
+        "CROSS": 201,
+        "TRAIL": 68,
         "ULTRAMARATONA": 17,
         "MONTAGNA": 27,
         "(vuota)": 2
       },
       "scartate": {
-        "PISTA": 34,
-        "INDOOR": 105,
+        "PISTA": 52,
+        "INDOOR": 121,
         "MARCIA SU STRADA": 7,
-        "OUTDOOR": 50,
+        "OUTDOOR": 52,
         "NORDIC WALKING": 4
       },
       "sconosciute": {
         "PIAZZA E ALTRI AMBITI": 4
       },
       "schede": {
-        "vicina": 124,
-        "nuova": 23,
-        "saltate": 569,
-        "turno": 187
+        "nuova": 937
       },
-      "con_sito": 168,
-      "con_allegati": 58,
+      "con_sito": 563,
+      "con_allegati": 91,
       "con_iscrizioni": 1
     },
     "errori_totali": 0
   },
   "ambiente": "dev",
   "lettura_riusata": false,
-  "finito_il": "2026-12-14T17:31:03.991Z",
-  "gare_inviate": 1023,
+  "finito_il": "2026-12-17T18:24:31.781Z",
+  "gare_inviate": 1062,
   "database": {
-    "proposte": 1,
-    "gare_lette": 1023,
-    "gare_nuove": 20,
+    "proposte": 0,
+    "gare_lette": 1062,
+    "gare_nuove": 31,
     "segnalazioni": 0,
-    "gare_aggiornate": 5,
+    "gare_aggiornate": 35,
     "gare_bloccate_admin": 1
   }
 }
