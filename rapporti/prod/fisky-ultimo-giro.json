@@ -1,0 +1,44 @@
+{
+  "lettore": "fisky",
+  "fonte": "FISKY",
+  "fonte_nome": "FISky – calendario federale",
+  "iniziato_il": "2026-12-17T18:24:31.782Z",
+  "esito": "ok",
+  "pagine_lette": 2,
+  "rapporto": {
+    "pagine": 2,
+    "pagine_lette": 2,
+    "fasi": {
+      "lettura": {
+        "pagine": 2,
+        "lette": 2,
+        "facoltative_mancanti": 0
+      }
+    },
+    "gare_lette": 55,
+    "gare_valide": 55,
+    "errori": [],
+    "avvisi": [],
+    "statistiche": {
+      "righe": {
+        "2026": 0,
+        "2027": 93
+      },
+      "senza_km": 2,
+      "senza_sito": 3
+    },
+    "errori_totali": 0
+  },
+  "ambiente": "prod",
+  "lettura_riusata": true,
+  "finito_il": "2026-12-17T18:29:28.398Z",
+  "gare_inviate": 55,
+  "database": {
+    "proposte": 0,
+    "gare_lette": 55,
+    "gare_nuove": 0,
+    "segnalazioni": 0,
+    "gare_aggiornate": 1,
+    "gare_bloccate_admin": 0
+  }
+}

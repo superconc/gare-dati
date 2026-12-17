@@ -1,0 +1,68 @@
+{
+  "lettore": "fidal",
+  "fonte": "FIDAL",
+  "fonte_nome": "FIDAL – calendario nazionale",
+  "iniziato_il": "2026-12-17T17:36:18.363Z",
+  "esito": "ok",
+  "pagine_lette": 961,
+  "rapporto": {
+    "pagine": 961,
+    "pagine_lette": 961,
+    "fasi": {
+      "lettura": {
+        "pagine": 24,
+        "lette": 24,
+        "facoltative_mancanti": 0
+      },
+      "completamento": {
+        "pagine": 937,
+        "lette": 937,
+        "facoltative_mancanti": 0
+      }
+    },
+    "gare_lette": 1062,
+    "gare_valide": 1062,
+    "errori": [],
+    "avvisi": [],
+    "statistiche": {
+      "righe": 1302,
+      "tenute": {
+        "STRADA": 747,
+        "CROSS": 201,
+        "TRAIL": 68,
+        "ULTRAMARATONA": 17,
+        "MONTAGNA": 27,
+        "(vuota)": 2
+      },
+      "scartate": {
+        "PISTA": 52,
+        "INDOOR": 121,
+        "MARCIA SU STRADA": 7,
+        "OUTDOOR": 52,
+        "NORDIC WALKING": 4
+      },
+      "sconosciute": {
+        "PIAZZA E ALTRI AMBITI": 4
+      },
+      "schede": {
+        "nuova": 937
+      },
+      "con_sito": 563,
+      "con_allegati": 91,
+      "con_iscrizioni": 1
+    },
+    "errori_totali": 0
+  },
+  "ambiente": "prod",
+  "lettura_riusata": true,
+  "finito_il": "2026-12-17T18:29:27.439Z",
+  "gare_inviate": 1062,
+  "database": {
+    "proposte": 4,
+    "gare_lette": 1062,
+    "gare_nuove": 87,
+    "segnalazioni": 0,
+    "gare_aggiornate": 48,
+    "gare_bloccate_admin": 1
+  }
+}
